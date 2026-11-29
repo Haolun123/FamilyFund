@@ -85,6 +85,9 @@ def stamp_quote_dates(frame, results):
     for col in ['Price_Date', 'Price_Date_Value', 'FX_Date', 'FX_Date_Value']:
         if col not in frame:
             frame[col] = ''
+        # CSV inference makes numeric bindings and all-empty dates float64.
+        # Permit text updates without changing existing values or missingness.
+        frame[col] = frame[col].astype(object)
     for i, row in frame.iterrows():
         result = results.get(str(row['Code']), {})
         if result.get('status') != 'ok':

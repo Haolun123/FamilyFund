@@ -1,5 +1,6 @@
 from pathlib import Path
 from datetime import date, timedelta
+from io import StringIO
 import sys
 import pandas as pd
 import pytest
@@ -38,6 +39,29 @@ def test_explicit_quote_date_binds_to_price_and_does_not_change_holdings():
     assert float(confirmed.iloc[0].Price_Date_Value)==original.iloc[0].Current_Price
     pd.testing.assert_frame_equal(confirmed[original.columns],original)
     assert 'Price_Date' not in original
+
+
+@pytest.mark.parametrize('empty_dates', [False, True])
+def test_confirm_quote_dates_after_csv_infers_numeric_evidence(empty_dates):
+    original = template()
+    original.loc[0, 'Currency'] = 'HKD'
+    original.loc[0, 'Exchange_Rate'] = 0.88
+    original['Price_Date'] = '' if empty_dates else '2026-11-20'
+    original['FX_Date'] = '' if empty_dates else '2026-11-19'
+    original['Price_Date_Value'] = [2.0, float('nan')]
+    original['FX_Date_Value'] = [0.87, float('nan')]
+    frame = pd.read_csv(StringIO(original.to_csv(index=False)), dtype={'Code': str})
+    assert frame.Price_Date_Value.dtype == 'float64'
+    before = frame.copy(deep=True)
+    confirmed = sb.confirm_quote_dates(frame, ['021000'], '2026-11-26', '2026-11-27',
+                                      fx_date='2026-11-27', today=date(2026, 11, 29))
+    assert confirmed.iloc[0].Price_Date == '2026-11-26'
+    assert float(confirmed.iloc[0].Price_Date_Value) == frame.iloc[0].Current_Price
+    assert confirmed.iloc[0].FX_Date == '2026-11-27'
+    assert float(confirmed.iloc[0].FX_Date_Value) == 0.88
+    pd.testing.assert_series_equal(confirmed.iloc[1], before.iloc[1], check_dtype=False)
+    pd.testing.assert_frame_equal(confirmed[template().columns], frame[template().columns])
+    pd.testing.assert_frame_equal(frame, before)
 
 
 def test_quote_date_confirmation_rejects_future_cash_or_invalid_price():

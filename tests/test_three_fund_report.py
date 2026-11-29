@@ -1,4 +1,5 @@
 from datetime import date
+from io import StringIO
 from pathlib import Path
 import sys
 import json
@@ -145,6 +146,37 @@ def test_stamp_captures_provider_date_not_snapshot_date():
     assert stamped.iloc[0].Price_Date=='2026-11-05'
     assert stamped.iloc[0].FX_Date==''
     assert 'Price_Date' not in frame
+
+
+@pytest.mark.parametrize('empty_dates', [False, True])
+def test_stamp_quote_dates_after_csv_infers_numeric_evidence(empty_dates):
+    original = pd.DataFrame([row('2026-11-27', 52.052), row('2026-11-27', 60)])
+    original.loc[1, 'Code'] = '600002'
+    original['Exchange_Rate'] = 0.88
+    original['Price_Date'] = '' if empty_dates else '2026-11-20'
+    original['FX_Date'] = '' if empty_dates else '2026-11-19'
+    original['Price_Date_Value'] = [5.1, 6.0]
+    original['FX_Date_Value'] = 0.87
+    # Reproduce both ordinary numeric bindings and all-empty date columns read as float64.
+    frame = pd.read_csv(StringIO(original.to_csv(index=False)), dtype={'Code': str})
+    frame.index = [4, 9]
+    assert frame.Price_Date_Value.dtype == 'float64'
+    before = frame.copy(deep=True)
+    results = {'600001': dict(status='ok', price=5.2052, date='2026-11-26',
+                             fx_rate=0.88, fx_date='2026-11-27'),
+               '600002': dict(status='error', price=None)}
+    stamped = t.stamp_quote_dates(frame, results)
+    assert stamped.at[4, 'Price_Date'] == '2026-11-26'
+    assert float(stamped.at[4, 'Price_Date_Value']) == pytest.approx(5.2052)
+    assert stamped.at[4, 'FX_Date'] == '2026-11-27'
+    assert float(stamped.at[4, 'FX_Date_Value']) == pytest.approx(0.88)
+    pd.testing.assert_series_equal(stamped.loc[9], before.loc[9], check_dtype=False)
+    pd.testing.assert_frame_equal(frame, before)
+    holding_columns = list(row('2026-11-27'))
+    pd.testing.assert_frame_equal(stamped[holding_columns], frame[holding_columns])
+    assert t._bound_quote_dates(stamped.loc[4]) == {'Price_Date': '2026-11-26', 'FX_Date': '2026-11-27'}
+    stamped.at[4, 'Current_Price'] = 5.3
+    assert t._bound_quote_dates(stamped.loc[4])['Price_Date'] == ''
 
 
 def test_date_editor_does_not_restore_evidence_for_changed_price(accounts):

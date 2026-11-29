@@ -120,6 +120,29 @@ def test_manual_quote_confirmation_records_actual_day_not_snapshot_day(tmp_path,
     assert row.Shares==100 and row.Net_Cash_Flow==0
 
 
+def test_refresh_quote_dates_with_numeric_evidence_columns(tmp_path,monkeypatch):
+    import price_fetcher
+    monkeypatch.setattr(price_fetcher, 'fetch_latest_prices', lambda *args: {
+        '021000': dict(status='ok', price=5.2052, date='2026-10-29')})
+    at = app(tmp_path, monkeypatch)
+    before = (tmp_path/'portfolio.csv').read_bytes()
+    draft = at.session_state['son_update_template'].copy()
+    draft['Price_Date'] = float('nan')
+    draft['Price_Date_Value'] = 2.0
+    draft['FX_Date'] = float('nan')
+    draft['FX_Date_Value'] = 1.0
+    at.session_state['son_update_template'] = draft
+    widget(at.button, '🔄 刷新净值').click().run()
+    assert not at.exception
+    refreshed = at.session_state['son_update_template']
+    assert refreshed.iloc[0].Current_Price == 5.2052
+    assert refreshed.iloc[0].Price_Date == '2026-10-29'
+    assert float(refreshed.iloc[0].Price_Date_Value) == 5.2052
+    assert refreshed.iloc[0].Shares == 100 and refreshed.iloc[0].Net_Cash_Flow == 0
+    assert refreshed.iloc[-1].Total_Value == 18666
+    assert (tmp_path/'portfolio.csv').read_bytes() == before
+
+
 def test_manual_buy_stages_real_transaction_with_cash_units(tmp_path,monkeypatch):
     at=app(tmp_path,monkeypatch)
     widget(at.button,'＋ 买入').click().run()

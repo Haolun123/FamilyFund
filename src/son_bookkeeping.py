@@ -66,6 +66,11 @@ def confirm_quote_dates(frame, codes, price_date, snapshot_date, fx_date=None, t
         fx_date=date.fromisoformat(str(fx_date))
         if fx_date>cutoff: raise ValueError('实际汇率日期不能晚于快照日期或今天')
     if not codes: raise ValueError('请选择需要确认报价日期的标的')
+    # Existing CSV evidence can be numeric (including all-empty date columns).
+    # pandas 3 requires a text-compatible dtype before assigning confirmations.
+    for col in ['Price_Date', 'Price_Date_Value', 'FX_Date', 'FX_Date_Value']:
+        if col in result:
+            result[col] = result[col].astype(object)
     for code in codes:
         matched=result.Code.astype(str).eq(str(code)) & ~cash_rows(result)
         if matched.sum()!=1: raise ValueError('报价日期只能确认当前唯一非现金持仓')
