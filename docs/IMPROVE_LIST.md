@@ -1,6 +1,6 @@
 # FamilyFund 功能改进清单
 
-> **最后更新**：2026-11-29
+> **最后更新**：2026-11-30
 >
 > 本文件只做状态跟踪和优先级排序。详细设计见各 `DESIGN_XXX.md` 文件。
 
@@ -10,14 +10,11 @@
 
 | 功能 | 实现位置 |
 |------|---------|
-| 主基金与儿子基金报价日期写入兼容pandas 3：处理CSV推断的数值绑定列及全空日期列，修复刷新和手动确认的dtype报错 | src/three_fund_report.py + src/son_bookkeeping.py；覆盖CSV重读、价格/汇率绑定、原数据保留及Son刷新页面回归测试 |
+| 主基金与儿子基金报价日期写入兼容pandas 3：处理CSV推断的数值绑定列及全空日期列，修复刷新和手动确认的dtype报错 | src/price_fetcher.py + src/son_bookkeeping.py；覆盖CSV重读、价格/汇率绑定、原数据保留及Son刷新页面回归测试 |
 | Market手动／自动值按记录时间选择：刷新成功替换旧手动值，失败保留；QVIX跳过空行、展示行情日期与逐项刷新状态 | src/market_monitor.py + dashboard/app.py；含手动值过期、强制刷新、失败回退和NaN缓存回归测试 |
-| 场内美股ETF三只优先用交易所价格；手填报价日期明确确认；父亲周末快照先重放再归周，不改真实报价日期 | src/price_fetcher.py、src/son_bookkeeping.py、src/three_fund_report.py及对应页面；QDII公布滞后需显式期望日，不伪造周五净值 |
+| 场内美股ETF三只优先用交易所价格；主基金和儿子基金保留真实报价日期，手填日期明确确认 | src/price_fetcher.py、src/son_bookkeeping.py及对应页面；不伪造周五净值 |
 | 儿子基金周更新：默认当周周五、保留手选日期；复用主基金定投文本解析，文本/短信任选，统一生成买入流水并保存 | src/dca_text_parser.py + src/son_bookkeeping.py + dashboard/app.py；见DESIGN_SON_BOOKKEEPING.md |
 | Portfolio基金总览展示净现金，与总资产统一使用最新快照，日期筛选仅影响折线图 | dashboard/app.py |
-| 三基金区间报表：周五边界、逐周校验、报价日期证据、链式收益、iCloud/Obsidian版本保存和同步重试 | src/three_fund_report.py + dashboard/three_fund_tab.py；见DESIGN_THREE_FUND_REPORT.md |
-| Father Fund独立账户：Markdown初始化、仓位目标、纠错及券商对账 | `src/father_fund.py` + `dashboard/father_tab.py`，见 `DESIGN_FATHER_FUND.md`；实际期初和交割明细待用户补齐 |
-| Father Fund快照流程及净值展示：交易CSV、标的识别与API验证、独立映射、一次行情刷新失败手填、统一保存及接手盈亏/净值 | `src/father_workflow.py` + `dashboard/father_tab.py`；保留Father历史，主基金/Son不变，见`DESIGN_FATHER_FUND.md` |
 | Son Fund记账修复：短信/手工/入金写入真实流水、Cash份额同步余额、禁止未来/重复快照日期、保存前现金核对与失败回滚 | src/son_bookkeeping.py + dashboard/app.py Son Tab；见DESIGN_SON_BOOKKEEPING.md |
 | 年化收益率（TWR）/ 最大回撤 / XIRR / 夏普 / 卡尔马 | `src/nav_engine.py` |
 | 数据原子写入 + 自动备份（保留30份） | `nav_engine._atomic_write_csv` |
@@ -60,11 +57,12 @@
 
 ## 已移除功能
 
+- 2026-11-30：移除Father Fund与Family Summary入口及专用实现；主基金／儿子基金报价日期函数迁至price_fetcher，保留pandas 3修复。父亲历史账本、既有报告与Obsidian文档不动，不记录外部入金。相关设计和简化校验TODO改为历史记录，后续不再实施。
 - 2026-11-04：按用户要求移除10th Man标签页、专用模块及MCP审查工具。历史报告保留，AI周评及其兼容配置继续使用。
 
 ## 🔧 待实现功能
 
-**测试契约待复核（2026-11-04发现）**：完整测试为566 passed / 28 skipped / 20 failed；失败涉及AH、DCA、FI、基本面历史、QVIX的config/cache路径及目录创建，旧ETF_Stock分类、NAV年化/XIRR返回预期。失败模块本轮均未改动，需另行确认应更新测试还是修复实现。Father Fund专项29项全部通过，详见 `DESIGN_FATHER_FUND.md`。
+**测试契约待复核（2026-11-04发现）**：完整测试为566 passed / 28 skipped / 20 failed；失败涉及AH、DCA、FI、基本面历史、QVIX的config/cache路径及目录创建，旧ETF_Stock分类、NAV年化/XIRR返回预期。失败模块本轮均未改动，需另行确认应更新测试还是修复实现。
 
 ### P2 — 随时可做
 

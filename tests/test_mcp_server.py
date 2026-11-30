@@ -28,8 +28,25 @@ def test_retired_review_removed_from_mcp_and_dashboard():
     tabs=next(node for node in ast.walk(tree) if isinstance(node,ast.Call)
               and isinstance(node.func,ast.Attribute) and node.func.attr=='tabs'
               and isinstance(node.func.value,ast.Name) and node.func.value.id=='st')
-    assert ast.literal_eval(tabs.args[0])==['Portfolio','Ledger','Son Fund','Father Fund',
+    assert ast.literal_eval(tabs.args[0])==['Portfolio','Ledger','Son Fund',
         'SAP','Market','Planning','Research','Backtest','Quarterly']
+
+
+def test_retired_accounts_have_no_remaining_runtime_imports():
+    import ast
+    from pathlib import Path
+
+    retired = {'father_fund', 'father_workflow', 'father_tab',
+               'three_fund_report', 'three_fund_tab'}
+    for folder in ['src', 'dashboard']:
+        for path in (Path(ROOT)/folder).rglob('*.py'):
+            assert path.stem not in retired, path
+            for node in ast.walk(ast.parse(path.read_text())):
+                if isinstance(node, ast.ImportFrom):
+                    assert (node.module or '').split('.')[0] not in retired, path
+                elif isinstance(node, ast.Import):
+                    assert all(n.name.split('.')[0] not in retired for n in node.names), path
+    assert not (Path(ROOT)/'dashboard/templates/father_input.md').exists()
 
 
 @pytest.fixture

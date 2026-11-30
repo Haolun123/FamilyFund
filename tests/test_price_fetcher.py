@@ -1,9 +1,62 @@
 """test_price_fetcher.py — price_fetcher 单元测试"""
 import os
 import sys
+from io import StringIO
+import pandas as pd
 import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'src'))
+
+
+class TestStampQuoteDates:
+
+    def test_uses_provider_dates_and_does_not_infer_missing_fx_date(self):
+        from price_fetcher import stamp_quote_dates
+        frame = pd.DataFrame([dict(Code='021000', Current_Price=5.2052, Exchange_Rate=1.)])
+        stamped = stamp_quote_dates(frame, {'021000': dict(
+            status='ok', price=5.2052, date='2026-11-26', fx_rate=1.)})
+        assert stamped.iloc[0].Price_Date == '2026-11-26'
+        assert float(stamped.iloc[0].Price_Date_Value) == 5.2052
+        assert stamped.iloc[0].FX_Date == ''
+        assert 'Price_Date' not in frame
+
+    @pytest.mark.parametrize('empty_dates', [False, True])
+    def test_csv_numeric_evidence_preserves_holdings_and_failed_quotes(self, empty_dates):
+        from price_fetcher import stamp_quote_dates
+        original = pd.DataFrame([
+            dict(Code='HK0700', Current_Price=5.2052, Exchange_Rate=0.88, Shares=100.,
+                 Total_Value=458.0576, Net_Cash_Flow=0.),
+            dict(Code='021000', Current_Price=6., Exchange_Rate=1., Shares=100.,
+                 Total_Value=600., Net_Cash_Flow=0.)])
+        holding_columns = list(original)
+        original['Price_Date'] = '' if empty_dates else '2026-11-20'
+        original['FX_Date'] = '' if empty_dates else '2026-11-19'
+        original['Price_Date_Value'] = [5.1, 6.0]
+        original['FX_Date_Value'] = [0.87, 1.0]
+        frame = pd.read_csv(StringIO(original.to_csv(index=False)), dtype={'Code': str})
+        frame.index = [4, 9]
+        assert frame.Price_Date_Value.dtype == 'float64'
+        before = frame.copy(deep=True)
+        stamped = stamp_quote_dates(frame, {
+            'HK0700': dict(status='ok', price=5.2052, date='2026-11-26',
+                           fx_rate=0.88, fx_date='2026-11-27'),
+            '021000': dict(status='error', price=None)})
+        assert stamped.at[4, 'Price_Date'] == '2026-11-26'
+        assert float(stamped.at[4, 'Price_Date_Value']) == 5.2052
+        assert stamped.at[4, 'FX_Date'] == '2026-11-27'
+        assert float(stamped.at[4, 'FX_Date_Value']) == 0.88
+        pd.testing.assert_series_equal(stamped.loc[9], before.loc[9], check_dtype=False)
+        pd.testing.assert_frame_equal(stamped[holding_columns], frame[holding_columns])
+        pd.testing.assert_frame_equal(frame, before)
+
+    def test_mismatched_price_and_fx_do_not_acquire_new_dates(self):
+        from price_fetcher import stamp_quote_dates
+        frame = pd.DataFrame([dict(Code='HK0700', Current_Price=6., Exchange_Rate=0.9,
+            Price_Date='2026-11-20', Price_Date_Value='5.1',
+            FX_Date='2026-11-19', FX_Date_Value='0.87')])
+        result = stamp_quote_dates(frame, {'HK0700': dict(status='ok', price=5.2052,
+            date='2026-11-26', fx_rate=0.88, fx_date='2026-11-27')})
+        pd.testing.assert_series_equal(result.iloc[0], frame.iloc[0], check_dtype=False)
 
 
 class TestRouting:

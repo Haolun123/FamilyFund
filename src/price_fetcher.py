@@ -21,6 +21,7 @@
     }
 """
 
+import math
 import re
 from datetime import date
 
@@ -30,6 +31,28 @@ EXCHANGE_TRADED_ETFS = {
     '513390': '513390.SS',  # 纳指100ETF博时
     '513650': '513650.SS',  # 标普500ETF南方
 }
+
+
+def stamp_quote_dates(frame, results):
+    """Record provider dates bound to the draft's matching price and FX values."""
+    frame = frame.copy()
+    for col in ['Price_Date', 'Price_Date_Value', 'FX_Date', 'FX_Date_Value']:
+        if col not in frame:
+            frame[col] = ''
+        # CSV inference makes numeric bindings and all-empty dates float64.
+        # Permit text updates without changing existing values or missingness.
+        frame[col] = frame[col].astype(object)
+    for i, row in frame.iterrows():
+        result = results.get(str(row['Code']), {})
+        if result.get('status') != 'ok':
+            continue
+        if result.get('price') is not None and math.isclose(float(row['Current_Price']), float(result['price']), rel_tol=1e-10):
+            frame.at[i, 'Price_Date'] = str(result.get('date') or '')[:10]
+            frame.at[i, 'Price_Date_Value'] = str(row['Current_Price'])
+        if result.get('fx_date') and result.get('fx_rate') and math.isclose(float(row['Exchange_Rate']), float(result['fx_rate']), rel_tol=1e-10):
+            frame.at[i, 'FX_Date'] = str(result['fx_date'])[:10]
+            frame.at[i, 'FX_Date_Value'] = str(row['Exchange_Rate'])
+    return frame
 
 
 # ── 天天基金 ──────────────────────────────────────────────

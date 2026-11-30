@@ -161,17 +161,9 @@ if 'sap_price_initialized' not in st.session_state:
 
 # ─── Tabs ───
 
-tab_dashboard, tab_update, tab_son, tab_father, tab_sap, tab_market, tab_planning, tab_research, tab_backtest, tab_quarterly, tab_reports = st.tabs(
-    ["Portfolio", "Ledger", "Son Fund", "Father Fund", "SAP", "Market", "Planning", "Research", "Backtest", "Quarterly", "Family Summary"]
+tab_dashboard, tab_update, tab_son, tab_sap, tab_market, tab_planning, tab_research, tab_backtest, tab_quarterly = st.tabs(
+    ["Portfolio", "Ledger", "Son Fund", "SAP", "Market", "Planning", "Research", "Backtest", "Quarterly"]
 )
-
-with tab_reports:
-    from three_fund_tab import render_three_fund_report
-    render_three_fund_report(os.path.dirname(csv_path))
-
-with tab_father:
-    from father_tab import render_father_fund
-    render_father_fund(os.path.dirname(csv_path))
 
 # ═══════════════════════════════════════════════════════════
 # Tab 1: Dashboard
@@ -2405,7 +2397,7 @@ with tab_update:
                 _manual += 1
             else:
                 _err += 1
-        from three_fund_report import stamp_quote_dates
+        from price_fetcher import stamp_quote_dates
         _template = stamp_quote_dates(_template, _price_results)
         st.session_state['update_template'] = _template
         st.session_state['_refresh_summary'] = {'ok': _ok, 'manual': _manual, 'err': _err, 'results': _price_results}
@@ -7186,7 +7178,7 @@ with tab_son:
                         _son_ok += 1
                 except Exception:
                     pass
-        from three_fund_report import stamp_quote_dates
+        from price_fetcher import stamp_quote_dates
         _son_tmpl = stamp_quote_dates(_son_tmpl, _son_prices)
         st.session_state['son_update_template'] = normalize_cash(_son_tmpl)
         st.session_state['son_editor_version']=st.session_state.get('son_editor_version',0)+1

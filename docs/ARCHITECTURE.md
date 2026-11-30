@@ -1,9 +1,9 @@
 # FamilyFund 家庭基金管理系统 — 架构设计文档
 
-> **版本**: v2.11
+> **版本**: v2.12
 > **作者**: Family CIO  
 > **创建日期**: 2026-04-07  
-> **最后更新**: 2026-11-23
+> **最后更新**: 2026-11-30
 > **状态**: 活跃迭代中
 
 ---
@@ -14,29 +14,25 @@
 
 行情日期使用独立的 `price_date`，不拿拉取日期代替。QVIX 跳过非有限／非正数收盘价，保留最近有效行及日期；旧缓存中无效价格不算新鲜数据，不参与定投矩阵。详见 [市场温度计设计](DESIGN_MARKET_MONITOR.md)。
 
-## 三基金区间报表（2026-11-09）
+## 主基金与儿子基金报价日期（2026-11-30）
 
-2026-11-14修复：父亲基金先按原始事件时间重建持仓，再将周末快照映射到周五；真实报价时间不改写，未来报价仍须独立日期证据核验。人民币资产无需汇率日期。儿子基金增加显式手填报价日期确认，日期绑定当前价格。QDII最新净值早于周五时保留实际日期，通过产品估值规则及理由明确期望日，不自动篡改日期。
+主基金和儿子基金统一调用`price_fetcher.stamp_quote_dates()`记录来源返回的报价日期及对应价格／汇率。函数只在当前数值与查询结果匹配时绑定日期，不使用快照日猜行情日；pandas 3对CSV推断的数值绑定列和全空日期列的兼容处理保留。儿子基金的手动日期确认仍由`son_bookkeeping.confirm_quote_dates()`处理。
 
-price_fetcher对道指ETF（513400）、纳指100ETF博时（513390）、标普500ETF南方（513650）优先使用交易所代码的yfinance收盘价，避免六位基金代码误走场外单位净值；其他基金路由保持不变。
+场内道指ETF（513400）、纳指100ETF博时（513390）、标普500ETF南方（513650）继续通过交易所代码获取场内价格，其他行情路由保持原样。
 
-新增独立“Family Summary”Tab，dashboard/three_fund_tab.py展示，src/three_fund_report.py负责周五边界、三账本适配、逐周校验、外部现金流剔除、链式收益及持仓贡献。父亲周末估值只在报告内存视图中规范为周五，原账簿不迁移。价格刷新记录可选Price_Date及绑定值；FX_Date只有来源给出日期时记录。历史日期未知报告注明，已知旧价拒绝生成；节假日估值日通过绑定价格的valuation_dates.csv明确确认。
+## 停用父亲基金与三基金汇总（2026-11-30）
 
-报告及底稿存于data/weekly_summaries，正文同步至Obsidian familyfund/weekly_summaries。同区间不覆盖，源版本变化要求重新预览；同步失败可重试同一版本。儿子基金同周周末操作在保存时按周五记账，原日期保留备注。见[DESIGN_THREE_FUND_REPORT.md](DESIGN_THREE_FUND_REPORT.md)。不增加报价请求或修改nav_engine算法。
+移除Father Fund和Family Summary两个Tab及其专用页面、父亲流水／交易工作流、三基金报表引擎、初始化模板和对应专用测试。通用报价日期函数已迁至行情模块，主基金及儿子基金不再导入任何停用模块。Dashboard保留9个英文Tab，现有主基金、儿子基金、季度报告和周报流程继续使用。
+
+不迁移或删除`$FAMILYFUND_DATA/father/`历史账本、独立标的映射、报价证据与已有汇总报告；Obsidian中的既有文档保留原处。此次功能移除不执行转账、自动入金、余额调整或账户合并。历史设计仍保存在[父亲基金设计](DESIGN_FATHER_FUND.md)和[三基金报表设计](DESIGN_THREE_FUND_REPORT.md)，均已标记停用。
+
+验证：52项报价日期、场内ETF路由、Son记账与页面、MCP及入口依赖测试通过；按用户选择仅运行相关测试。停用源码的未提交版本在删除前另存本地归档，不混入其他模块修改。
 
 ## Son Fund记账修复（2026-11-04）
 
 2026-11-14：儿子基金快照默认锚定北京时间当周周五，手动选择后保持，保存或重置后恢复默认；未来快照仍禁止保存。主基金原有定投文本解析函数原样提取到src/dca_text_parser.py，主基金界面和数据行为保持原样；儿子基金复用此解析器，文本与短信独立应用到同一买入草稿及待保存流水，任一种有效即可保存，无需同时填写。文本没有逐笔日期时按所选快照日期记账并注明来源。
 
-Son Fund保留原Weekly Update页面，新增src/son_bookkeeping.py负责买入/入金草稿、Cash单位规范化、真实交易记录、快照日期校验及保存。数据仍在son/portfolio.csv与son/transaction.csv。Date记录所属快照，Trade_Date保留实际确认日期。保存持有账户锁，检查草稿基准，两文件逐个原子写入，异常恢复原文备份；不改主基金或Father Fund账本。详见[DESIGN_SON_BOOKKEEPING.md](DESIGN_SON_BOOKKEEPING.md)。
-
-## Father Fund 独立账户（2026-11-04）
-
-Father Fund标签页的交易文本、标的确认、价格刷新、保存及业绩展示全部在`dashboard/father_tab.py`中完成。主基金和Son Fund的界面、记账流程及数据保持原样。
-
-`src/father_fund.py`保留`father/ledger.csv`追加式事实源；新增`SNAPSHOT`事件覆盖非零持仓的估值。`src/father_workflow.py`负责六列CSV解析、草稿构建、只读标的匹配、API身份验证、独立`father/instrument_map.json`及快照派生计算。交易、资金和估值先留在会话草稿，最后在账户锁内校验版本并将整批记录原子保存到同一流水文件，避免多个金融数据文件部分保存。重试幂等，旧流水不迁移、不重复导入。
-
-净值及持仓盈亏由流水派生内存快照，调用现有`compute_fund_nav()`及`compute_cost_basis()`；Cash的NCF只记外部入金/出金，资产NCF按人民币交易净收付记账。原主基金计算引擎无需改动。行情复用现有拉取路由，主动拉取一次，失败手填；主基金资料仅读取，确认后在Father目录保存独立副本。详见 [DESIGN_FATHER_FUND.md](DESIGN_FATHER_FUND.md)。本轮不写入Obsidian或真实账户数据。
+Son Fund保留原Weekly Update页面，新增src/son_bookkeeping.py负责买入/入金草稿、Cash单位规范化、真实交易记录、快照日期校验及保存。数据仍在son/portfolio.csv与son/transaction.csv。Date记录所属快照，Trade_Date保留实际确认日期。保存持有账户锁，检查草稿基准，两文件逐个原子写入，异常恢复原文备份；不改主基金账本。详见[DESIGN_SON_BOOKKEEPING.md](DESIGN_SON_BOOKKEEPING.md)。
 
 ---
 
@@ -690,20 +686,19 @@ graph LR
 
 ### 9.3 Phase 2+3 — Streamlit + Plotly 仪表板（已实现）
 
-位于 `dashboard/app.py`，10个 Tab：
+位于 `dashboard/app.py`，9个 Tab：
 
 | Tab | 名称 | 主要内容 |
 |:----|:-----|:--------|
 | 1 | **Portfolio** | NAV走势+基准叠加 / 资产配置 / 持仓明细 / 风险集中度 / 货币敞口 / 盈亏分析 / 收益归因 / 再平衡建议 |
 | 2 | **Ledger** | Weekly Update（调仓辅助器+快照录入）+ 历史快照管理 |
 | 3 | **Son Fund** | 儿子基金独立快照与业绩 |
-| 4 | **Father Fund** | 父亲账户交易CSV、标的确认、估值快照与接手以来业绩 |
-| 5 | **SAP** | Own/Move SAP 成本核算，ESPP/RSU 盈亏分析 |
-| 6 | **Market** | 市场温度计、定投矩阵、AH溢价及弹药池 |
-| 7 | **Planning** | 人生阶段支出、财务独立测算及储蓄率 |
-| 8 | **Research** | 研报库、持仓决策及观察池 |
-| 9 | **Backtest** | 固定与矩阵策略回测 |
-| 10 | **Quarterly** | 季度资产负债表、净资产及报告 |
+| 4 | **SAP** | Own/Move SAP 成本核算，ESPP/RSU 盈亏分析 |
+| 5 | **Market** | 市场温度计、定投矩阵、AH溢价及弹药池 |
+| 6 | **Planning** | 人生阶段支出、财务独立测算及储蓄率 |
+| 7 | **Research** | 研报库、持仓决策及观察池 |
+| 8 | **Backtest** | 固定与矩阵策略回测 |
+| 9 | **Quarterly** | 季度资产负债表、净资产及报告 |
 
 10th Man页面、专用引擎和MCP审查入口已于2026-11-04移除。历史报告与配置保留；AI周评继续使用已有兼容配置。
 

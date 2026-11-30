@@ -1,5 +1,7 @@
 # Father Fund：独立交易与仓位跟踪
 
+> **状态：已于2026-11-30停用／取消。** Father Fund与Family Summary专用功能已移除，以下仅保留历史设计与讨论，不再作为实施计划。真实账本及已生成报告保留，主基金和儿子基金仍需的报价日期功能由`price_fetcher.stamp_quote_dates()`提供。
+
 第一版实现日期：2026-11-04。入口为 Dashboard 的 Father Fund 标签页。
 
 **状态说明**：第二版快照流程已实现（2026-11-04）。前半部第一版说明作为历史设计保留；当前操作按下方“第二版设计与实现”及`USER_MANUAL.md`执行。实现仅涉及Father Fund，不同步Obsidian。
