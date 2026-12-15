@@ -1,0 +1,571 @@
+{
+  "python": "3.13.11",
+  "versions": {
+    "yfinance": "1.2.2",
+    "curl_cffi": "0.15.0",
+    "requests": "2.33.1",
+    "pandas": "3.0.2",
+    "numpy": "2.4.4"
+  },
+  "backend": "curl_cffi.requests.session.Session",
+  "run_id": "gcp_extended",
+  "impersonate": "chrome",
+  "provider": "GCP",
+  "verified_at_utc": "2026-12-15T05:46:16.840960+00:00",
+  "connection": "GCP direct; all proxy environment variables cleared",
+  "tests": [
+    {
+      "symbol": "^GSPC",
+      "test": "history",
+      "rows": 251,
+      "last_date": "2026-12-14",
+      "close": 6984.580078125,
+      "status": "success",
+      "elapsed_sec": 0.39,
+      "http_trace": [
+        {
+          "endpoint": "session_bootstrap",
+          "http_status": 404,
+          "elapsed_sec": 0.07
+        },
+        {
+          "endpoint": "getcrumb",
+          "http_status": 200,
+          "elapsed_sec": 0.13
+        },
+        {
+          "endpoint": "chart",
+          "http_status": 200,
+          "elapsed_sec": 0.08
+        },
+        {
+          "endpoint": "chart",
+          "http_status": 200,
+          "elapsed_sec": 0.07
+        }
+      ]
+    },
+    {
+      "symbol": "^NDX",
+      "test": "history",
+      "rows": 251,
+      "last_date": "2026-12-14",
+      "close": 25951.630859375,
+      "status": "success",
+      "elapsed_sec": 0.12,
+      "http_trace": [
+        {
+          "endpoint": "chart",
+          "http_status": 200,
+          "elapsed_sec": 0.05
+        },
+        {
+          "endpoint": "chart",
+          "http_status": 200,
+          "elapsed_sec": 0.06
+        }
+      ]
+    },
+    {
+      "symbol": "GC=F",
+      "test": "history",
+      "rows": 252,
+      "last_date": "2026-12-15",
+      "close": 3717.699951171875,
+      "status": "success",
+      "elapsed_sec": 0.12,
+      "http_trace": [
+        {
+          "endpoint": "chart",
+          "http_status": 200,
+          "elapsed_sec": 0.05
+        },
+        {
+          "endpoint": "chart",
+          "http_status": 200,
+          "elapsed_sec": 0.06
+        }
+      ]
+    },
+    {
+      "symbol": "^VIX",
+      "test": "history",
+      "rows": 254,
+      "last_date": "2026-12-14",
+      "close": 24.610000610351562,
+      "status": "success",
+      "elapsed_sec": 0.12,
+      "http_trace": [
+        {
+          "endpoint": "chart",
+          "http_status": 200,
+          "elapsed_sec": 0.05
+        },
+        {
+          "endpoint": "chart",
+          "http_status": 200,
+          "elapsed_sec": 0.05
+        }
+      ]
+    },
+    {
+      "symbol": "^TNX",
+      "test": "history",
+      "rows": 251,
+      "last_date": "2026-12-14",
+      "close": 4.859000205993652,
+      "status": "success",
+      "elapsed_sec": 0.17,
+      "http_trace": [
+        {
+          "endpoint": "chart",
+          "http_status": 200,
+          "elapsed_sec": 0.1
+        },
+        {
+          "endpoint": "chart",
+          "http_status": 200,
+          "elapsed_sec": 0.06
+        }
+      ]
+    },
+    {
+      "symbol": "^VXN",
+      "test": "history",
+      "rows": 251,
+      "last_date": "2026-12-14",
+      "close": 31.719999313354492,
+      "status": "success",
+      "elapsed_sec": 0.13,
+      "http_trace": [
+        {
+          "endpoint": "chart",
+          "http_status": 200,
+          "elapsed_sec": 0.05
+        },
+        {
+          "endpoint": "chart",
+          "http_status": 200,
+          "elapsed_sec": 0.06
+        }
+      ]
+    },
+    {
+      "symbol": "0700.HK",
+      "test": "info",
+      "values": {
+        "currentPrice": 344.0,
+        "regularMarketPrice": 344.0,
+        "trailingPE": 12.108413,
+        "forwardPE": 10.30914,
+        "priceToBook": 2.1774426,
+        "returnOnEquity": 0.18886,
+        "dividendYield": 1.51,
+        "trailingEps": 28.41,
+        "forwardEps": 33.368446,
+        "revenueGrowth": 0.075,
+        "earningsGrowth": 0.025,
+        "marketCap": 3097584992256,
+        "currency": "HKD"
+      },
+      "status": "success",
+      "pe_available": true,
+      "elapsed_sec": 0.17,
+      "http_trace": [
+        {
+          "endpoint": "quoteSummary",
+          "http_status": 200,
+          "elapsed_sec": 0.06
+        },
+        {
+          "endpoint": "quote",
+          "http_status": 200,
+          "elapsed_sec": 0.05
+        },
+        {
+          "endpoint": "session_bootstrap",
+          "http_status": 200,
+          "elapsed_sec": 0.05
+        }
+      ]
+    },
+    {
+      "symbol": "VTI",
+      "test": "info",
+      "values": {
+        "regularMarketPrice": 344.55,
+        "trailingPE": 21.145264,
+        "dividendYield": 1.09,
+        "currency": "USD"
+      },
+      "status": "success",
+      "pe_available": true,
+      "elapsed_sec": 0.18,
+      "http_trace": [
+        {
+          "endpoint": "quoteSummary",
+          "http_status": 200,
+          "elapsed_sec": 0.06
+        },
+        {
+          "endpoint": "quote",
+          "http_status": 200,
+          "elapsed_sec": 0.06
+        },
+        {
+          "endpoint": "session_bootstrap",
+          "http_status": 200,
+          "elapsed_sec": 0.06
+        }
+      ]
+    },
+    {
+      "symbol": "ASHR",
+      "test": "info",
+      "values": {
+        "regularMarketPrice": 29.82,
+        "trailingPE": 13.916378,
+        "dividendYield": 2.44,
+        "currency": "USD"
+      },
+      "status": "success",
+      "pe_available": true,
+      "elapsed_sec": 0.16,
+      "http_trace": [
+        {
+          "endpoint": "quoteSummary",
+          "http_status": 200,
+          "elapsed_sec": 0.05
+        },
+        {
+          "endpoint": "quote",
+          "http_status": 200,
+          "elapsed_sec": 0.05
+        },
+        {
+          "endpoint": "session_bootstrap",
+          "http_status": 200,
+          "elapsed_sec": 0.06
+        }
+      ]
+    },
+    {
+      "symbol": "MCHI",
+      "test": "info",
+      "values": {
+        "regularMarketPrice": 46.82,
+        "trailingPE": 10.852503,
+        "dividendYield": 2.29,
+        "currency": "USD"
+      },
+      "status": "success",
+      "pe_available": true,
+      "elapsed_sec": 0.17,
+      "http_trace": [
+        {
+          "endpoint": "quoteSummary",
+          "http_status": 200,
+          "elapsed_sec": 0.06
+        },
+        {
+          "endpoint": "quote",
+          "http_status": 200,
+          "elapsed_sec": 0.06
+        },
+        {
+          "endpoint": "session_bootstrap",
+          "http_status": 200,
+          "elapsed_sec": 0.05
+        }
+      ]
+    },
+    {
+      "symbol": "SAP.DE",
+      "test": "history",
+      "rows": 5,
+      "last_date": "2026-12-14",
+      "close": null,
+      "status": "invalid_price",
+      "elapsed_sec": 0.17,
+      "http_trace": [
+        {
+          "endpoint": "chart",
+          "http_status": 200,
+          "elapsed_sec": 0.08
+        },
+        {
+          "endpoint": "chart",
+          "http_status": 200,
+          "elapsed_sec": 0.08
+        }
+      ]
+    },
+    {
+      "symbol": "513400.SS",
+      "test": "history",
+      "rows": 4,
+      "last_date": "2026-12-15",
+      "close": 1.2170000076293945,
+      "status": "success",
+      "elapsed_sec": 0.13,
+      "http_trace": [
+        {
+          "endpoint": "chart",
+          "http_status": 200,
+          "elapsed_sec": 0.05
+        },
+        {
+          "endpoint": "chart",
+          "http_status": 200,
+          "elapsed_sec": 0.06
+        }
+      ]
+    },
+    {
+      "symbol": "513390.SS",
+      "test": "history",
+      "rows": 4,
+      "last_date": "2026-12-15",
+      "close": 2.2880001068115234,
+      "status": "success",
+      "elapsed_sec": 0.12,
+      "http_trace": [
+        {
+          "endpoint": "chart",
+          "http_status": 200,
+          "elapsed_sec": 0.05
+        },
+        {
+          "endpoint": "chart",
+          "http_status": 200,
+          "elapsed_sec": 0.06
+        }
+      ]
+    },
+    {
+      "symbol": "513650.SS",
+      "test": "history",
+      "rows": 4,
+      "last_date": "2026-12-15",
+      "close": 1.8969999551773071,
+      "status": "success",
+      "elapsed_sec": 0.12,
+      "http_trace": [
+        {
+          "endpoint": "chart",
+          "http_status": 200,
+          "elapsed_sec": 0.05
+        },
+        {
+          "endpoint": "chart",
+          "http_status": 200,
+          "elapsed_sec": 0.06
+        }
+      ]
+    },
+    {
+      "symbol": "USDCNY=X",
+      "test": "history",
+      "rows": 5,
+      "last_date": "2026-12-15",
+      "close": 6.697500228881836,
+      "status": "success",
+      "elapsed_sec": 0.13,
+      "http_trace": [
+        {
+          "endpoint": "chart",
+          "http_status": 200,
+          "elapsed_sec": 0.06
+        },
+        {
+          "endpoint": "chart",
+          "http_status": 200,
+          "elapsed_sec": 0.06
+        }
+      ]
+    }
+  ],
+  "http_trace": [
+    {
+      "endpoint": "session_bootstrap",
+      "http_status": 404,
+      "elapsed_sec": 0.07
+    },
+    {
+      "endpoint": "getcrumb",
+      "http_status": 200,
+      "elapsed_sec": 0.13
+    },
+    {
+      "endpoint": "chart",
+      "http_status": 200,
+      "elapsed_sec": 0.08
+    },
+    {
+      "endpoint": "chart",
+      "http_status": 200,
+      "elapsed_sec": 0.07
+    },
+    {
+      "endpoint": "chart",
+      "http_status": 200,
+      "elapsed_sec": 0.05
+    },
+    {
+      "endpoint": "chart",
+      "http_status": 200,
+      "elapsed_sec": 0.06
+    },
+    {
+      "endpoint": "chart",
+      "http_status": 200,
+      "elapsed_sec": 0.05
+    },
+    {
+      "endpoint": "chart",
+      "http_status": 200,
+      "elapsed_sec": 0.06
+    },
+    {
+      "endpoint": "chart",
+      "http_status": 200,
+      "elapsed_sec": 0.05
+    },
+    {
+      "endpoint": "chart",
+      "http_status": 200,
+      "elapsed_sec": 0.05
+    },
+    {
+      "endpoint": "chart",
+      "http_status": 200,
+      "elapsed_sec": 0.1
+    },
+    {
+      "endpoint": "chart",
+      "http_status": 200,
+      "elapsed_sec": 0.06
+    },
+    {
+      "endpoint": "chart",
+      "http_status": 200,
+      "elapsed_sec": 0.05
+    },
+    {
+      "endpoint": "chart",
+      "http_status": 200,
+      "elapsed_sec": 0.06
+    },
+    {
+      "endpoint": "quoteSummary",
+      "http_status": 200,
+      "elapsed_sec": 0.06
+    },
+    {
+      "endpoint": "quote",
+      "http_status": 200,
+      "elapsed_sec": 0.05
+    },
+    {
+      "endpoint": "session_bootstrap",
+      "http_status": 200,
+      "elapsed_sec": 0.05
+    },
+    {
+      "endpoint": "quoteSummary",
+      "http_status": 200,
+      "elapsed_sec": 0.06
+    },
+    {
+      "endpoint": "quote",
+      "http_status": 200,
+      "elapsed_sec": 0.06
+    },
+    {
+      "endpoint": "session_bootstrap",
+      "http_status": 200,
+      "elapsed_sec": 0.06
+    },
+    {
+      "endpoint": "quoteSummary",
+      "http_status": 200,
+      "elapsed_sec": 0.05
+    },
+    {
+      "endpoint": "quote",
+      "http_status": 200,
+      "elapsed_sec": 0.05
+    },
+    {
+      "endpoint": "session_bootstrap",
+      "http_status": 200,
+      "elapsed_sec": 0.06
+    },
+    {
+      "endpoint": "quoteSummary",
+      "http_status": 200,
+      "elapsed_sec": 0.06
+    },
+    {
+      "endpoint": "quote",
+      "http_status": 200,
+      "elapsed_sec": 0.06
+    },
+    {
+      "endpoint": "session_bootstrap",
+      "http_status": 200,
+      "elapsed_sec": 0.05
+    },
+    {
+      "endpoint": "chart",
+      "http_status": 200,
+      "elapsed_sec": 0.08
+    },
+    {
+      "endpoint": "chart",
+      "http_status": 200,
+      "elapsed_sec": 0.08
+    },
+    {
+      "endpoint": "chart",
+      "http_status": 200,
+      "elapsed_sec": 0.05
+    },
+    {
+      "endpoint": "chart",
+      "http_status": 200,
+      "elapsed_sec": 0.06
+    },
+    {
+      "endpoint": "chart",
+      "http_status": 200,
+      "elapsed_sec": 0.05
+    },
+    {
+      "endpoint": "chart",
+      "http_status": 200,
+      "elapsed_sec": 0.06
+    },
+    {
+      "endpoint": "chart",
+      "http_status": 200,
+      "elapsed_sec": 0.05
+    },
+    {
+      "endpoint": "chart",
+      "http_status": 200,
+      "elapsed_sec": 0.06
+    },
+    {
+      "endpoint": "chart",
+      "http_status": 200,
+      "elapsed_sec": 0.06
+    },
+    {
+      "endpoint": "chart",
+      "http_status": 200,
+      "elapsed_sec": 0.06
+    }
+  ],
+  "serialization_note": "Non-finite raw close values are represented as null; invalid_price status preserved."
+}

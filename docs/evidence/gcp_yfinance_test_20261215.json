@@ -1,0 +1,240 @@
+{
+  "python": "3.13.11",
+  "versions": {
+    "yfinance": "1.2.2",
+    "curl_cffi": "0.15.0",
+    "requests": "2.33.1",
+    "pandas": "3.0.2",
+    "numpy": "2.4.4"
+  },
+  "backend": "curl_cffi.requests.session.Session",
+  "run_id": "gcp_baseline",
+  "impersonate": "chrome",
+  "provider": "GCP",
+  "verified_at_utc": "2026-12-15T05:43:42.227682+00:00",
+  "connection": "GCP direct; all proxy environment variables cleared",
+  "tests": [
+    {
+      "symbol": "QQQ",
+      "test": "history",
+      "rows": 5,
+      "last_date": "2026-12-14",
+      "close": 631.7999877929688,
+      "status": "success",
+      "elapsed_sec": 0.37,
+      "http_trace": [
+        {
+          "endpoint": "session_bootstrap",
+          "http_status": 404,
+          "elapsed_sec": 0.09
+        },
+        {
+          "endpoint": "getcrumb",
+          "http_status": 200,
+          "elapsed_sec": 0.08
+        },
+        {
+          "endpoint": "chart",
+          "http_status": 200,
+          "elapsed_sec": 0.09
+        },
+        {
+          "endpoint": "chart",
+          "http_status": 200,
+          "elapsed_sec": 0.07
+        }
+      ]
+    },
+    {
+      "symbol": "QQQ",
+      "test": "info",
+      "values": {
+        "regularMarketPrice": 631.8,
+        "trailingPE": 23.729887,
+        "priceToBook": 1.7659193,
+        "currency": "USD"
+      },
+      "status": "success",
+      "pe_available": true,
+      "elapsed_sec": 0.16,
+      "http_trace": [
+        {
+          "endpoint": "quoteSummary",
+          "http_status": 200,
+          "elapsed_sec": 0.06
+        },
+        {
+          "endpoint": "quote",
+          "http_status": 200,
+          "elapsed_sec": 0.05
+        },
+        {
+          "endpoint": "session_bootstrap",
+          "http_status": 200,
+          "elapsed_sec": 0.05
+        }
+      ]
+    },
+    {
+      "symbol": "VOO",
+      "test": "history",
+      "rows": 5,
+      "last_date": "2026-12-14",
+      "close": 641.02001953125,
+      "status": "success",
+      "elapsed_sec": 0.15,
+      "http_trace": [
+        {
+          "endpoint": "chart",
+          "http_status": 200,
+          "elapsed_sec": 0.07
+        },
+        {
+          "endpoint": "chart",
+          "http_status": 200,
+          "elapsed_sec": 0.07
+        }
+      ]
+    },
+    {
+      "symbol": "VOO",
+      "test": "info",
+      "values": {
+        "regularMarketPrice": 641.02,
+        "trailingPE": 21.655447,
+        "currency": "USD"
+      },
+      "status": "success",
+      "pe_available": true,
+      "elapsed_sec": 0.22,
+      "http_trace": [
+        {
+          "endpoint": "quoteSummary",
+          "http_status": 200,
+          "elapsed_sec": 0.09
+        },
+        {
+          "endpoint": "quote",
+          "http_status": 200,
+          "elapsed_sec": 0.05
+        },
+        {
+          "endpoint": "session_bootstrap",
+          "http_status": 200,
+          "elapsed_sec": 0.07
+        }
+      ]
+    },
+    {
+      "symbol": "SAP",
+      "test": "info",
+      "values": {
+        "currentPrice": 196.05,
+        "regularMarketPrice": 196.05,
+        "trailingPE": 24.414696,
+        "forwardPE": 20.691925,
+        "priceToBook": 61.51701,
+        "returnOnEquity": 0.18178,
+        "marketCap": 226281750528,
+        "currency": "USD"
+      },
+      "status": "success",
+      "pe_available": true,
+      "elapsed_sec": 0.19,
+      "http_trace": [
+        {
+          "endpoint": "quoteSummary",
+          "http_status": 200,
+          "elapsed_sec": 0.08
+        },
+        {
+          "endpoint": "quote",
+          "http_status": 200,
+          "elapsed_sec": 0.05
+        },
+        {
+          "endpoint": "session_bootstrap",
+          "http_status": 200,
+          "elapsed_sec": 0.05
+        }
+      ]
+    }
+  ],
+  "http_trace": [
+    {
+      "endpoint": "session_bootstrap",
+      "http_status": 404,
+      "elapsed_sec": 0.09
+    },
+    {
+      "endpoint": "getcrumb",
+      "http_status": 200,
+      "elapsed_sec": 0.08
+    },
+    {
+      "endpoint": "chart",
+      "http_status": 200,
+      "elapsed_sec": 0.09
+    },
+    {
+      "endpoint": "chart",
+      "http_status": 200,
+      "elapsed_sec": 0.07
+    },
+    {
+      "endpoint": "quoteSummary",
+      "http_status": 200,
+      "elapsed_sec": 0.06
+    },
+    {
+      "endpoint": "quote",
+      "http_status": 200,
+      "elapsed_sec": 0.05
+    },
+    {
+      "endpoint": "session_bootstrap",
+      "http_status": 200,
+      "elapsed_sec": 0.05
+    },
+    {
+      "endpoint": "chart",
+      "http_status": 200,
+      "elapsed_sec": 0.07
+    },
+    {
+      "endpoint": "chart",
+      "http_status": 200,
+      "elapsed_sec": 0.07
+    },
+    {
+      "endpoint": "quoteSummary",
+      "http_status": 200,
+      "elapsed_sec": 0.09
+    },
+    {
+      "endpoint": "quote",
+      "http_status": 200,
+      "elapsed_sec": 0.05
+    },
+    {
+      "endpoint": "session_bootstrap",
+      "http_status": 200,
+      "elapsed_sec": 0.07
+    },
+    {
+      "endpoint": "quoteSummary",
+      "http_status": 200,
+      "elapsed_sec": 0.08
+    },
+    {
+      "endpoint": "quote",
+      "http_status": 200,
+      "elapsed_sec": 0.05
+    },
+    {
+      "endpoint": "session_bootstrap",
+      "http_status": 200,
+      "elapsed_sec": 0.05
+    }
+  ]
+}

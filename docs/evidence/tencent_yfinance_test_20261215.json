@@ -1,0 +1,26 @@
+{
+  "verified_at_utc": "2026-12-15T05:06:23Z",
+  "scope": "Existing Tencent instance, direct Yahoo requests; no AWS exit or proxy",
+  "python": "3.13.11",
+  "versions": {
+    "yfinance": "1.2.2",
+    "curl_cffi": "0.15.0",
+    "requests": "2.33.1",
+    "pandas": "3.0.2",
+    "numpy": "2.4.4"
+  },
+  "backend": "curl_cffi.requests.session.Session",
+  "impersonate": "chrome",
+  "production_modified": false,
+  "tests": [
+    {"symbol": "QQQ", "operation": "history(period=5d)", "error_type": "YFRateLimitError", "http_status": 429},
+    {"symbol": "QQQ", "operation": "info", "error_type": "YFRateLimitError", "http_status": 429},
+    {"symbol": "VOO", "operation": "history(period=5d)", "error_type": "YFRateLimitError", "http_status": 429},
+    {"symbol": "VOO", "operation": "info", "error_type": "YFRateLimitError", "http_status": 429},
+    {"symbol": "SAP", "operation": "info", "error_type": "YFRateLimitError", "http_status": 429}
+  ],
+  "observed_http_responses": 10,
+  "all_http_responses": 429,
+  "endpoint_groups": ["session_bootstrap", "getcrumb", "chart", "quoteSummary"],
+  "limitation": "One low-frequency pass. Does not establish permanent blocking of Tencent Cloud, Singapore, or an entire IP range."
+}

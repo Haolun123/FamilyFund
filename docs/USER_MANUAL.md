@@ -59,7 +59,7 @@ code: 021000
 5. [SAP 股票操作](#5-sap-股票操作)
 6. [portfolio.csv 字段参考](#6-portfoliocsv-字段参考)
 7. [季度财报操作](#7-季度财报操作)
-8. [EC2 数据拉取](#8-ec2-数据拉取)
+8. [GCP 数据拉取](#8-gcp-数据拉取)
 
 ---
 
@@ -743,33 +743,35 @@ Claude 写入完成后，刷新浏览器，Quarterly Report Tab 选择当前季�
 
 ---
 
-## 8. EC2 数据拉取
+## 8. GCP 数据拉取
 
-### 7.1 背景
+### 8.1 背景
 
-EC2（AWS ap-southeast-2）每天自动运行 `daily_push.py`，拉取并写入以下文件到 `~/data/`：
+GCP在每个工作日北京时间08:30自动运行`daily_push.py`，非交易日由脚本跳过。文件写入后台运行账户的数据目录；本机`ff-pull`已切换至GCP。AWS对应任务已停用，腾讯计算节点方案弃用。
 
 | 文件 | 内容 | 用途 |
 |------|------|------|
 | `market_cache.json` | VIX/VXN/QVIX/PE/价格等当日市场数据 | Dashboard Market Tab 直接读取 |
-| `pe_history_us.json` | SAP/腾讯等美股+港股每日 PE 快照 | 基本面面板历史分位数 |
+| `fundamentals_history.json` | SAP/腾讯等监控标的每日PE/PB及其他基本面快照 | 基本面面板历史分位数 |
 | `vol_history.json` | QVIX 每日快照 | QVIX 动态历史分位数 |
 
-当公司网络无法访问 yfinance/akshare 时，从 EC2 拉取缓存可恢复 Dashboard 正常显示。
+当公司网络无法访问yfinance/akshare时，从GCP拉取缓存可恢复Dashboard正常显示。连接参数保存在本机`~/.zshrc`，不写入项目文档。
 
-### 7.2 一键拉取命令
+### 8.2 一键拉取与直连
 
 终端运行：
 
 ```bash
-ff-pull
+source ~/.zshrc  # 当前终端加载新配置；新终端无需重复
+ff-pull         # 拉取市场数据到iCloud
+gcp             # SSH直连GCP
 ```
 
 输出示例：
 ```
-Pulling from EC2...
+Pulling from GCP...
   ✓ market_cache.json
-  ✓ pe_history_us.json
+  ✓ fundamentals_history.json
   ✓ vol_history.json
 Done.
 ```
@@ -778,12 +780,12 @@ Done.
 
 > `ff-pull` 已配置在 `~/.zshrc`，新终端窗口执行 `source ~/.zshrc` 或重开终端后生效。
 
-### 7.3 手动 scp（备用）
+### 8.3 手动 scp（备用）
 
-如果 `ff-pull` 不可用，手动运行（EC2 地址和 PEM 路径见 `~/.zshrc` 中的 `ff-pull` 定义）：
+如果`ff-pull`不可用，连接账户、密钥和数据目录见`~/.zshrc`中的实际定义。以下命令仅使用占位符：
 
 ```bash
-scp -i ~/PEM/<your-key>.pem ec2-user@<EC2_HOST>:~/data/market_cache.json \
+scp -i <your-ssh-key> <GCP_USER>@<GCP_HOST>:<REMOTE_DATA_DIR>/market_cache.json \
     "/Users/.../FamilyFund/data/market_cache.json"
-# 同理拉取 pe_history_us.json 和 vol_history.json
+# 同理拉取 fundamentals_history.json 和 vol_history.json
 ```

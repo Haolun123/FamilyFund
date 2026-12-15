@@ -1,0 +1,344 @@
+{
+  "verified_at_utc": "2026-12-15T06:13:02.918551+00:00",
+  "target": "GCP",
+  "tencent_compute_plan": "abandoned",
+  "source": {
+    "heads": {
+      "FlightRMS": "9a7411583c3783fd965b07069b67519e707b5bc7",
+      "familyfund": "8c30d5680d32785fe0dbae2f1cab4894a5e9b43b"
+    },
+    "flight_uncommitted_changes": 19
+  },
+  "gcp_resources": {
+    "python": "3.13.5",
+    "os": "Debian GNU/Linux 13 (trixie)",
+    "cpus": 2,
+    "disk_free_gib": 6.77,
+    "memory_kib": {
+      "MemTotal": 987704,
+      "MemAvailable": 174164
+    },
+    "timezone": "Etc/UTC"
+  },
+  "dependencies": {
+    "flight": {
+      "python": "Python 3.13.11",
+      "package_count": 21
+    },
+    "familyfund": {
+      "python": "Python 3.13.11",
+      "package_count": 42
+    }
+  },
+  "file_verification": {
+    "matched_files": 211
+  },
+  "related_tests": {
+    "flight": {
+      "returncode": 0,
+      "summary": "20 passed in 3.63s"
+    },
+    "familyfund": {
+      "returncode": 0,
+      "summary": "114 passed in 6.59s"
+    }
+  },
+  "inherited_repairs": {
+    "curve": {
+      "rows": 1696,
+      "old_rows": 96,
+      "new_rows": 1600,
+      "deleted_rows": 0,
+      "backup_saved": true
+    },
+    "qvix": {
+      "qvix_tail_filter_added": true,
+      "regression_cases": 3,
+      "backup_saved": true
+    },
+    "regression_tests": "3 passed, 49 deselected in 2.45s"
+  },
+  "cutover": {
+    "target_enabled": true,
+    "verified_files": 211,
+    "flight_state": {
+      "MainPID": "3563",
+      "NRestarts": "0",
+      "ActiveState": "active",
+      "SubState": "running"
+    },
+    "cron_jobs": 3,
+    "inherited_repairs": {
+      "curve": {
+        "rows": 1696,
+        "old_rows": 96,
+        "new_rows": 1600,
+        "deleted_rows": 0,
+        "backup_saved": true
+      },
+      "qvix": {
+        "qvix_tail_filter_added": true,
+        "regression_cases": 3,
+        "backup_saved": true
+      }
+    }
+  },
+  "production_market_check": {
+    "daily_entry_exit": 0,
+    "market": {
+      "csi300": {
+        "value": 3998.255,
+        "updated": "2026-12-15"
+      },
+      "csi_a500": {
+        "value": 4820.057,
+        "updated": "2026-12-15"
+      },
+      "sp500": {
+        "value": 6984.5801,
+        "updated": "2026-12-15"
+      },
+      "ndx100": {
+        "value": 25951.6309,
+        "updated": "2026-12-15"
+      },
+      "gold": {
+        "value": 3718.3999,
+        "updated": "2026-12-15"
+      },
+      "vix": {
+        "value": 24.61,
+        "updated": "2026-12-15"
+      },
+      "vxn": {
+        "value": 31.72,
+        "updated": "2026-12-15"
+      },
+      "qvix": {
+        "value": 20.46,
+        "updated": "2026-12-15"
+      },
+      "pe_sp500": {
+        "value": 21.66,
+        "updated": "2026-12-15"
+      },
+      "pe_ndx100": {
+        "value": 23.73,
+        "updated": "2026-12-15"
+      }
+    },
+    "history": {
+      "0700.HK": {
+        "rows": 150,
+        "last_date": "2026-12-15"
+      },
+      "SAP": {
+        "rows": 153,
+        "last_date": "2026-12-15"
+      },
+      "VOO": {
+        "rows": 141,
+        "last_date": "2026-12-15"
+      },
+      "QQQ": {
+        "rows": 141,
+        "last_date": "2026-12-15"
+      },
+      "VTI": {
+        "rows": 141,
+        "last_date": "2026-12-15"
+      },
+      "ASHR": {
+        "rows": 141,
+        "last_date": "2026-12-15"
+      },
+      "MCHI": {
+        "rows": 141,
+        "last_date": "2026-12-15"
+      }
+    },
+    "preview": {
+      "message_chars": 555,
+      "using_stale_cache": false
+    },
+    "notification_sent": false,
+    "official_cache_refreshed": true
+  },
+  "flight_function_check": {
+    "elapsed_sec": 11.55,
+    "cos_read_success": true,
+    "input_date_count": 23,
+    "latest_input_date": "2026-11-19",
+    "latest_already_processed": true,
+    "input_files": 2,
+    "commands": [
+      {
+        "command": "advisory",
+        "returncode": 0
+      },
+      {
+        "command": "weekly",
+        "returncode": 0
+      },
+      {
+        "command": "monthly",
+        "returncode": 0
+      }
+    ],
+    "report_count": 4,
+    "reports": [
+      {
+        "filename": "advisory_2026-11-19.xlsx",
+        "sheets": [
+          "控舱建议",
+          "盈利核算"
+        ],
+        "rows": {
+          "控舱建议": 39,
+          "盈利核算": 20
+        }
+      },
+      {
+        "filename": "snapshot_report_2026-11-19.xlsx",
+        "sheets": [
+          "订座快照"
+        ],
+        "rows": {
+          "订座快照": 40
+        }
+      },
+      {
+        "filename": "weekly_2026-W47.xlsx",
+        "sheets": [
+          "周报"
+        ],
+        "rows": {
+          "周报": 40
+        }
+      },
+      {
+        "filename": "monthly_2026-11.xlsx",
+        "sheets": [
+          "概览",
+          "客座率趋势",
+          "舱位结构",
+          "重点销售舱位"
+        ],
+        "rows": {
+          "概览": 11,
+          "客座率趋势": 292,
+          "舱位结构": 19,
+          "重点销售舱位": 20
+        }
+      }
+    ],
+    "official_state_untouched": true,
+    "uploaded": false,
+    "notification_sent": false
+  },
+  "post_status": {
+    "aws": {
+      "flight_state": {
+        "MainPID": "0",
+        "NRestarts": "0",
+        "MemoryCurrent": "[not set]",
+        "MemoryPeak": "[not set]",
+        "ActiveState": "inactive",
+        "SubState": "dead"
+      },
+      "service_enabled": "disabled",
+      "cron_active": "active",
+      "jobs": [],
+      "business_process_count": 0,
+      "recent_error_lines": 0,
+      "worker_started_in_recent_journal": false,
+      "timezone": "Etc/UTC",
+      "memory_kib": {
+        "MemAvailable": 527396,
+        "SwapTotal": 0,
+        "SwapFree": 0
+      }
+    },
+    "gcp": {
+      "flight_state": {
+        "MainPID": "3563",
+        "NRestarts": "0",
+        "MemoryCurrent": "17088512",
+        "MemoryPeak": "23994368",
+        "ActiveState": "active",
+        "SubState": "running"
+      },
+      "service_enabled": "enabled",
+      "cron_active": "active",
+      "jobs": [
+        {
+          "job": "flightrms-weekly.sh",
+          "schedule": [
+            "30",
+            "0",
+            "*",
+            "*",
+            "0"
+          ]
+        },
+        {
+          "job": "flightrms-monthly.sh",
+          "schedule": [
+            "30",
+            "0",
+            "*",
+            "*",
+            "*"
+          ]
+        },
+        {
+          "job": "daily_push.py",
+          "schedule": [
+            "30",
+            "0",
+            "*",
+            "*",
+            "1-5"
+          ]
+        }
+      ],
+      "business_process_count": 1,
+      "recent_error_lines": 0,
+      "worker_started_in_recent_journal": true,
+      "timezone": "Etc/UTC",
+      "memory_kib": {
+        "MemAvailable": 464736,
+        "SwapTotal": 1048572,
+        "SwapFree": 669340
+      }
+    }
+  },
+  "local_shell": {
+    "gcp_alias": true,
+    "ff_pull_target": "GCP",
+    "zsh_syntax_valid": true,
+    "pulled_files": [
+      "market_cache.json",
+      "fundamentals_history.json",
+      "vol_history.json"
+    ],
+    "test_destination": "isolated temporary directory",
+    "icloud_data_unchanged": true
+  },
+  "persistent_backup": {
+    "protected_backups": 3,
+    "checksum_verified": true,
+    "runtime": {
+      "flight": {
+        "persistent_base": true
+      },
+      "familyfund": {
+        "persistent_base": true
+      }
+    }
+  },
+  "notification_test": {
+    "engineering_checks_sent_messages": false,
+    "user_requested_real_send": "after_completion"
+  }
+}

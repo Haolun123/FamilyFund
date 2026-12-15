@@ -1,6 +1,6 @@
 # FamilyFund 功能改进清单
 
-> **最后更新**：2026-11-30
+> **最后更新**：2026-12-15
 >
 > 本文件只做状态跟踪和优先级排序。详细设计见各 `DESIGN_XXX.md` 文件。
 
@@ -10,6 +10,8 @@
 
 | 功能 | 实现位置 |
 |------|---------|
+| AWS后台迁移至GCP：独立Python环境、FlightRMS服务与三项cron、历史校验、gcp alias及ff-pull切换；弃用腾讯计算节点 | 见DESIGN_CLOUD_WORKLOAD_MIGRATION.md；保留源备份与单写方，相关测试及隔离报表验证通过 |
+| 生产旧版QVIX跳过NaN／无穷／非正值尾行；航空订座曲线6／7列历史统一且保留全部1696行 | GCP生产迁移修复，原文备份及3个QVIX回归用例；本地市场模块已有更完整的日期处理 |
 | 主基金与儿子基金报价日期写入兼容pandas 3：处理CSV推断的数值绑定列及全空日期列，修复刷新和手动确认的dtype报错 | src/price_fetcher.py + src/son_bookkeeping.py；覆盖CSV重读、价格/汇率绑定、原数据保留及Son刷新页面回归测试 |
 | Market手动／自动值按记录时间选择：刷新成功替换旧手动值，失败保留；QVIX跳过空行、展示行情日期与逐项刷新状态 | src/market_monitor.py + dashboard/app.py；含手动值过期、强制刷新、失败回退和NaN缓存回归测试 |
 | 场内美股ETF三只优先用交易所价格；主基金和儿子基金保留真实报价日期，手填日期明确确认 | src/price_fetcher.py、src/son_bookkeeping.py及对应页面；不伪造周五净值 |

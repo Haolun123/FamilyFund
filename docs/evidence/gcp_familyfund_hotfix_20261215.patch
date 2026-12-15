@@ -1,0 +1,32 @@
+--- a/src/market_monitor.py
++++ b/src/market_monitor.py
+@@ -330 +330 @@
+-    """拉取 A股 QVIX（300ETF期权隐含波动率指数，最新收盘值）。"""
++    """Return the latest finite positive QVIX close, skipping empty tail rows."""
+@@ -331,0 +332 @@
++        import math
+@@ -334 +335,5 @@
+-        return round(float(df['close'].iloc[-1]), 2)
++        closes = pd.to_numeric(df['close'], errors='coerce')
++        closes = closes[closes.map(lambda v: math.isfinite(float(v)) and v > 0)]
++        if closes.empty:
++            return None
++        return round(float(closes.iloc[-1]), 2)
+--- a/tests/test_market_monitor.py
++++ b/tests/test_market_monitor.py
+@@ -318,0 +319,15 @@
++
++
++class TestQvixMigrationRegression:
++    @pytest.mark.parametrize('values,expected', [
++        ([20.456, float('nan')], 20.46),
++        ([20.456, float('inf'), 0, -1], 20.46),
++        ([float('nan'), float('inf'), 0, -1], None),
++    ])
++    def test_latest_valid_qvix_close(self, monkeypatch, values, expected):
++        import pandas as pd
++        import akshare as ak
++        from market_monitor import _fetch_qvix
++        monkeypatch.setattr(ak, 'index_option_300etf_qvix',
++                            lambda: pd.DataFrame({'close': values}))
++        assert _fetch_qvix() == expected

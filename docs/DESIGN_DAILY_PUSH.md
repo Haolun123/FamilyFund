@@ -1,5 +1,7 @@
 # DESIGN: 市场温度计每日推送（Daily Push）
 
+> 2026-12-15部署更新：生产任务已从AWS迁至GCP，腾讯计算节点方案弃用。采用UTC时区，工作日00:30 UTC＝北京时间08:30；继续使用独立venv＋cron。实际生产基准为AWS原版本，仅补齐QVIX有限正数尾行处理。本机`gcp`用于直连，`ff-pull`从GCP读取market_cache.json、fundamentals_history.json及vol_history.json。下文EC2初始化脚本保留为历史设计，GCP不运行该脚本。详见[云负载迁移记录](DESIGN_CLOUD_WORKLOAD_MIGRATION.md)。
+
 **状态**: 待 Review  
 **日期**: 2026-04-15  
 **作者**: Haolun Yan

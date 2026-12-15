@@ -1,0 +1,101 @@
+{
+  "python": "3.13.11",
+  "versions": {
+    "yfinance": "1.2.2",
+    "curl_cffi": "0.15.0",
+    "requests": "2.33.1",
+    "pandas": "3.0.2",
+    "numpy": "2.4.4"
+  },
+  "backend": "curl_cffi.requests.session.Session",
+  "run_id": "gcp_project_sap",
+  "impersonate": "chrome",
+  "provider": "GCP",
+  "verified_at_utc": "2026-12-15T05:47:03.004159+00:00",
+  "connection": "GCP direct; all proxy environment variables cleared",
+  "tests": [
+    {
+      "symbol": "SAP.DE",
+      "test": "project_download",
+      "period": "5d",
+      "rows": 5,
+      "tail": [
+        {
+          "date": "2026-12-08",
+          "close": 190.94000244140625
+        },
+        {
+          "date": "2026-12-09",
+          "close": 193.22000122070312
+        },
+        {
+          "date": "2026-12-10",
+          "close": 186.60000610351562
+        },
+        {
+          "date": "2026-12-11",
+          "close": 183.1199951171875
+        },
+        {
+          "date": "2026-12-14",
+          "close": null
+        }
+      ],
+      "valid_rows": 4,
+      "latest_valid_date": "2026-12-11",
+      "latest_valid_close": 183.1199951171875,
+      "status": "invalid_price",
+      "elapsed_sec": 0.39,
+      "http_trace": []
+    },
+    {
+      "symbol": "SAP.DE",
+      "test": "project_download",
+      "period": "1mo",
+      "rows": 21,
+      "tail": [
+        {
+          "date": "2026-12-08",
+          "close": 190.94000244140625
+        },
+        {
+          "date": "2026-12-09",
+          "close": 193.22000122070312
+        },
+        {
+          "date": "2026-12-10",
+          "close": 186.60000610351562
+        },
+        {
+          "date": "2026-12-11",
+          "close": 183.1199951171875
+        },
+        {
+          "date": "2026-12-14",
+          "close": null
+        }
+      ],
+      "valid_rows": 20,
+      "latest_valid_date": "2026-12-11",
+      "latest_valid_close": 183.1199951171875,
+      "status": "invalid_price",
+      "elapsed_sec": 0.13,
+      "http_trace": []
+    },
+    {
+      "symbol": "SAP.DE",
+      "test": "info",
+      "values": {
+        "currentPrice": 184.02,
+        "regularMarketPrice": 184.02,
+        "currency": "EUR",
+        "regularMarketTime": 1797266238,
+        "trailingPE": 26.63097
+      },
+      "status": "success",
+      "http_trace": []
+    }
+  ],
+  "http_trace": [],
+  "instrumentation_note": "The copied project download function changes the yfinance session; the original session wrapper did not capture these follow-up HTTP requests. Empty traces are not evidence of zero HTTP calls."
+}

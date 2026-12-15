@@ -1,0 +1,30 @@
+{
+  "verified_at_utc": "2026-12-15T05:11:20Z",
+  "run_id": "after_ip_change",
+  "same_instance_hostkey_verified": true,
+  "egress_matches_new_public_ip": true,
+  "egress_matches_old_public_ip": false,
+  "independent_egress_checks": 2,
+  "cache": "new isolated cache for this run",
+  "python": "3.13.11",
+  "versions": {
+    "yfinance": "1.2.2",
+    "curl_cffi": "0.15.0",
+    "requests": "2.33.1",
+    "pandas": "3.0.2",
+    "numpy": "2.4.4"
+  },
+  "backend": "curl_cffi.requests.session.Session",
+  "impersonate": "chrome",
+  "proxy": "none",
+  "tests": [
+    {"symbol": "QQQ", "operation": "history(period=5d)", "error_type": "YFRateLimitError", "http_status": 429},
+    {"symbol": "QQQ", "operation": "info", "error_type": "YFRateLimitError", "http_status": 429},
+    {"symbol": "VOO", "operation": "history(period=5d)", "error_type": "YFRateLimitError", "http_status": 429},
+    {"symbol": "VOO", "operation": "info", "error_type": "YFRateLimitError", "http_status": 429},
+    {"symbol": "SAP", "operation": "info", "error_type": "YFRateLimitError", "http_status": 429}
+  ],
+  "observed_http_responses": 10,
+  "all_http_responses": 429,
+  "limitation": "This endpoint change did not restore direct access. Does not prove a permanent cloud-provider-wide block."
+}
