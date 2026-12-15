@@ -285,4 +285,4 @@ FamilyFund保留源生产基准8c30d5680d32，FlightRMS保留9a7411583c37及19�
 
 本机.zshrc已新增gcp直连alias，ff-pull改为从GCP读取三份JSON。语法检查和临时目录拉取均通过；此次拉取验证未覆盖本机iCloud文件。操作见[用户手册第8节](USER_MANUAL.md#8-gcp-数据拉取)。
 
-即时检查已完成；下一次真实定时调度仍需自然到点后观察。用户另要求全部完成后从GCP额外触发一次真实企业微信市场推送，该动作与上述不发送的工程验证分开。完整脱敏验收数据见[evidence/gcp_migration_20261215.json](evidence/gcp_migration_20261215.json)。
+即时检查已完成；下一次真实定时调度仍需自然到点后观察。按用户追加要求，全部迁移检查完成后从GCP额外触发一次真实企业微信市场推送：仅1次请求，HTTP200、errcode=0，555字符，企业微信确认成功。该动作与上述不发送的工程验证分开；回执见[evidence/gcp_wecom_delivery_20261215.json](evidence/gcp_wecom_delivery_20261215.json)。完整脱敏验收数据见[evidence/gcp_migration_20261215.json](evidence/gcp_migration_20261215.json)。

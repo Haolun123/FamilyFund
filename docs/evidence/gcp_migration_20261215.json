@@ -339,6 +339,21 @@
   },
   "notification_test": {
     "engineering_checks_sent_messages": false,
-    "user_requested_real_send": "after_completion"
+    "user_requested_real_send": "completed after migration",
+    "real_delivery": {
+      "provider": "GCP",
+      "verified_at_utc": "2026-12-15T06:16:25.411505+00:00",
+      "success": true,
+      "delivery_attempts": 1,
+      "responses": [
+        {
+          "http_status": 200,
+          "errcode": 0
+        }
+      ],
+      "message_chars": 555,
+      "content": "market thermometer",
+      "notification_sent": true
+    }
   }
 }
