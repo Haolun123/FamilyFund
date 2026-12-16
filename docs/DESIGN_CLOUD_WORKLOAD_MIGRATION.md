@@ -1,8 +1,8 @@
 # AWS → GCP：后台负载迁移记录
 
-核验日期：2026-12-15。状态：已完成AWS至GCP迁移、即时功能检查及本机连接切换。腾讯计算节点方案弃用，保留前期诊断证据；COS存储继续使用原配置。连接地址、主机名及密钥文件使用占位符；真实信息见本机SSH及本地配置，不入Git。
+核验日期：2026-12-16。状态：已完成AWS至GCP迁移、即时功能检查及本机连接切换；每日cron的POSIX shell兼容问题已修复并补发成功。腾讯计算节点方案弃用，保留前期诊断证据；COS存储继续使用原配置。连接地址、主机名及密钥文件使用占位符；真实信息见本机SSH及本地配置，不入Git。
 
-**现行部署与验收见第十二节。**第一至十一节保留前期资源盘点、已弃用的腾讯执行草案和数据源测试，不能将其中“等待准备／切换”的历史状态当作当前状态。
+**部署与验收见第十二节，后续调度修复见第十三节。**第一至十一节保留前期资源盘点、已弃用的腾讯执行草案和数据源测试，不能将其中“等待准备／切换”的历史状态当作当前状态。
 
 ## 一、结论和资源
 
@@ -286,3 +286,15 @@ FamilyFund保留源生产基准8c30d5680d32，FlightRMS保留9a7411583c37及19�
 本机.zshrc已新增gcp直连alias，ff-pull改为从GCP读取三份JSON。语法检查和临时目录拉取均通过；此次拉取验证未覆盖本机iCloud文件。操作见[用户手册第8节](USER_MANUAL.md#8-gcp-数据拉取)。
 
 即时检查已完成；下一次真实定时调度仍需自然到点后观察。按用户追加要求，全部迁移检查完成后从GCP额外触发一次真实企业微信市场推送：仅1次请求，HTTP200、errcode=0，555字符，企业微信确认成功。该动作与上述不发送的工程验证分开；回执见[evidence/gcp_wecom_delivery_20261215.json](evidence/gcp_wecom_delivery_20261215.json)。完整脱敏验收数据见[evidence/gcp_migration_20261215.json](evidence/gcp_migration_20261215.json)。
+
+## 十三、首次每日cron启动失败及修复（2026-12-16）
+
+北京时间08:30任务按时触发，但原cron命令包含source，GCP的/bin/sh实际为dash，邮件记录“/bin/sh: 1: source: not found”。Python采集入口未启动，当日push.log无启动或成功记录。迁移时的Python入口测试绕过了cron的shell环境，未覆盖此差异，这是迁移验证遗漏。
+
+新增scripts/run_daily_push.sh，使用POSIX的`.`载入环境、set -a导出变量、切换仓库目录并执行timeout 660。日志重定向放在环境加载之前，启动错误也进入push.log。仅替换每日市场cron，航空周／月报两条保留。现行任务为：
+
+```cron
+30 0 * * 1-5 /bin/sh /home/ec2-user/familyfund/scripts/run_daily_push.sh
+```
+
+3个回归用例覆盖未export的环境变量和带空格路径、Python失败退出码，以及环境文件缺失日志。本机和GCP均通过。使用ec2-user、实际/bin/sh和cron最小环境运行同一新命令完成补发；2026-12-16 03:18:58 UTC（北京时间11:18:58）企业微信确认HTTP200、errcode=0，仅1次发送请求，采集未降级旧缓存。基本面当日新增7条且错误0，波动率快照正常更新。证据见[evidence/gcp_cron_repair_20261216.json](evidence/gcp_cron_repair_20261216.json)。

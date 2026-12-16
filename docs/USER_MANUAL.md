@@ -789,3 +789,22 @@ scp -i <your-ssh-key> <GCP_USER>@<GCP_HOST>:<REMOTE_DATA_DIR>/market_cache.json 
     "/Users/.../FamilyFund/data/market_cache.json"
 # 同理拉取 fundamentals_history.json 和 vol_history.json
 ```
+
+### 8.4 后台任务检查与补发
+
+先执行`gcp`连接，在服务器上查看每日任务和日志：
+
+```bash
+sudo crontab -u ec2-user -l
+sudo tail -n 100 /home/ec2-user/logs/push.log
+```
+
+正常每日任务为`30 0 * * 1-5 /bin/sh /home/ec2-user/familyfund/scripts/run_daily_push.sh`，对应北京时间08:30。启动脚本会载入环境文件、切换目录并记录启动错误。
+
+需要手动补发时，在GCP执行以下命令；它会真实采集并发送企业微信消息：
+
+```bash
+sudo -u ec2-user /bin/sh /home/ec2-user/familyfund/scripts/run_daily_push.sh
+```
+
+先检查当天日志是否已有成功推送，避免重复补发。非交易日仍由原入口自动跳过。

@@ -1,5 +1,9 @@
 # DESIGN: 市场温度计每日推送（Daily Push）
 
+> 2026-12-16调度修复：每日cron改为调用POSIX启动脚本`/bin/sh /home/ec2-user/familyfund/scripts/run_daily_push.sh`。脚本通过`.`载入familyfund.env并导出变量，切换工作目录，将启动错误及Python输出统一写入push.log，保留timeout 660。原内联source在Debian默认dash中报“source: not found”，导致任务按时触发但采集进程未启动；3个回归用例验证环境／路径、退出码及启动失败日志。本机和GCP测试均通过。
+>
+> 已用cron的实际用户、shell和最小环境完成当日补发，企业微信HTTP200、errcode=0，无缓存降级。详见[调度修复证据](evidence/gcp_cron_repair_20261216.json)。
+
 > 2026-12-15部署更新：生产任务已从AWS迁至GCP，腾讯计算节点方案弃用。采用UTC时区，工作日00:30 UTC＝北京时间08:30；继续使用独立venv＋cron。实际生产基准为AWS原版本，仅补齐QVIX有限正数尾行处理。本机`gcp`用于直连，`ff-pull`从GCP读取market_cache.json、fundamentals_history.json及vol_history.json。下文EC2初始化脚本保留为历史设计，GCP不运行该脚本。详见[云负载迁移记录](DESIGN_CLOUD_WORKLOAD_MIGRATION.md)。
 
 **状态**: 待 Review  

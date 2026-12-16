@@ -1,6 +1,6 @@
 # FamilyFund 功能改进清单
 
-> **最后更新**：2026-12-15
+> **最后更新**：2026-12-16
 >
 > 本文件只做状态跟踪和优先级排序。详细设计见各 `DESIGN_XXX.md` 文件。
 
@@ -10,6 +10,7 @@
 
 | 功能 | 实现位置 |
 |------|---------|
+| GCP每日cron兼容POSIX shell：独立启动脚本载入环境、导出变量及记录启动错误，修复dash不支持source导致的漏推送 | scripts/run_daily_push.sh；tests/test_daily_push_launcher.py，3项回归在本机与GCP通过；保留航空两项cron |
 | AWS后台迁移至GCP：独立Python环境、FlightRMS服务与三项cron、历史校验、gcp alias及ff-pull切换；弃用腾讯计算节点 | 见DESIGN_CLOUD_WORKLOAD_MIGRATION.md；保留源备份与单写方，相关测试及隔离报表验证通过 |
 | 生产旧版QVIX跳过NaN／无穷／非正值尾行；航空订座曲线6／7列历史统一且保留全部1696行 | GCP生产迁移修复，原文备份及3个QVIX回归用例；本地市场模块已有更完整的日期处理 |
 | 主基金与儿子基金报价日期写入兼容pandas 3：处理CSV推断的数值绑定列及全空日期列，修复刷新和手动确认的dtype报错 | src/price_fetcher.py + src/son_bookkeeping.py；覆盖CSV重读、价格/汇率绑定、原数据保留及Son刷新页面回归测试 |

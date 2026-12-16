@@ -1,14 +1,16 @@
 # FamilyFund 家庭基金管理系统 — 架构设计文档
 
-> **版本**: v2.13
+> **版本**: v2.14
 > **作者**: Family CIO  
 > **创建日期**: 2026-04-07  
-> **最后更新**: 2026-12-15
+> **最后更新**: 2026-12-16
 > **状态**: 活跃迭代中
 
 ---
 
 ## 后台任务迁移至GCP（2026-12-15）
+
+2026-12-16调度修复：每日cron统一调用`/bin/sh .../scripts/run_daily_push.sh`。启动脚本使用POSIX的`.`载入环境并自动export，切换工作目录，保留660秒总超时，环境加载及Python错误均写入push.log。消除原内联source命令在Debian默认dash下启动失败的问题；3项启动回归测试在本机和GCP均通过。
 
 弃用腾讯计算节点方案，采用GCP运行FamilyFund每日市场采集及FlightRMS Worker、周报、月报。两个应用分别使用持久化Python 3.13.11和独立venv，保留AWS生产代码基准、FlightRMS未提交修改及历史状态，不把本地Dashboard整体部署到服务器。源AWS业务服务与cron已停用，目标使用systemd＋cron，维持单写方。
 
