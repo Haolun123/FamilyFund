@@ -1,0 +1,15 @@
+{
+  "verified_date": "2026-12-19",
+  "streamlit_container_version": "1.57.0",
+  "cause": "All tabs previously executed, blocking Son Fund behind hidden pages network calls",
+  "unchanged_tab_bodies": 9,
+  "container_related_tests": "43 passed in 3.73s",
+  "real_account_check": {
+    "elapsed_sec": 1.01,
+    "son_account_rendered": true,
+    "inactive_network_calls": 0,
+    "account_csvs_unchanged": true,
+    "exception_count": 0
+  },
+  "container_restarted_and_healthy": true
+}

@@ -1,12 +1,20 @@
 # FamilyFund 家庭基金管理系统 — 架构设计文档
 
-> **版本**: v2.14
+> **版本**: v2.15
 > **作者**: Family CIO  
 > **创建日期**: 2026-04-07  
-> **最后更新**: 2026-12-16
+> **最后更新**: 2026-12-19
 > **状态**: 活跃迭代中
 
 ---
+
+## Dashboard按Tab加载（2026-12-19）
+
+主Tab使用Streamlit可跟踪的tabs，切换触发rerun，仅执行当前Tab内容。9个英文名称和页面内容保留；Son Fund不再等待Portfolio、Market及Research的行情／估值查询。
+
+src/dashboard_navigation.py记录各页面注册的widget IDs，在渲染结束时保留隐藏Tab的输入状态，允许当前页面已替换的旧控件正常清理；按钮仍由Streamlit重置，避免重复交易操作。文本、确认框及数据编辑器切换保留有回归验证。主基金全局数据加载保持，Tab间共用的日期／筛选默认值仍在页面渲染前初始化。
+
+容器Streamlit 1.57实测Son Fund真实账户约1秒显示，隐藏页面没有网络查询，账户CSV未变；43项导航、Son页面及记账测试通过。此设计使用可跟踪tabs及ScriptRunContext widget集合，升级Streamlit时应运行导航回归测试。
 
 ## 后台任务迁移至GCP（2026-12-15）
 
