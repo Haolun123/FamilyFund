@@ -1,6 +1,6 @@
 # FamilyFund 功能改进清单
 
-> **最后更新**：2026-12-19
+> **最后更新**：2026-12-22
 >
 > 本文件只做状态跟踪和优先级排序。详细设计见各 `DESIGN_XXX.md` 文件。
 
@@ -10,6 +10,7 @@
 
 | 功能 | 实现位置 |
 |------|---------|
+| 手工家庭年度财务复盘skill：全年收支、SAP、家族本金与共享损益、净资产衔接及下一年预算；不新增UI或自动任务 | [docs/skills/annual-financial-review/SKILL.md](skills/annual-financial-review/SKILL.md)；正式2026年报待年末Q4及全年鲨鱼流水 |
 | Dashboard只加载当前Tab，修复Son Fund被隐藏页面行情查询阻塞；切换保留文本、确认框、表格和草稿 | dashboard/app.py＋src/dashboard_navigation.py；43项相关测试，容器真实账户约1秒显示且CSV未变 |
 | GCP每日cron兼容POSIX shell：独立启动脚本载入环境、导出变量及记录启动错误，修复dash不支持source导致的漏推送 | scripts/run_daily_push.sh；tests/test_daily_push_launcher.py，3项回归在本机与GCP通过；保留航空两项cron |
 | AWS后台迁移至GCP：独立Python环境、FlightRMS服务与三项cron、历史校验、gcp alias及ff-pull切换；弃用腾讯计算节点 | 见DESIGN_CLOUD_WORKLOAD_MIGRATION.md；保留源备份与单写方，相关测试及隔离报表验证通过 |
