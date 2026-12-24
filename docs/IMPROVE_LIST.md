@@ -75,6 +75,7 @@
 
 | # | 功能 | 设计文档 | 前置条件 |
 |---|------|---------|---------|
+| 13 | **SAP历史估值回填**：优先验证GuruFocus德国SAP（XTER:SAP）的5年日频PE TTM、PB、PS序列及API权限；统一报价／财报口径后计算分位，保留自建样本作为兜底 | [每日持仓推送设计](DESIGN_DAILY_HOLDINGS_PUSH.md)；[GuruFocus历史指标API](https://www.gurufocus.com/data-api/stocks/indicator-history) | 尚未取得完整序列及验证调用权限；纽约ADR与德国普通股分开，不把相对中位数折价或行业排名当历史分位 |
 | 1 | ~~**鲨鱼记账解析 + 季度现金流分析**~~ | ✅ 完成，见 `src/cashflow_engine.py` + Quarterly Tab | — |
 | 2 | **F5 商品价格抓取**(Brent + 黄金 + 铜 + WTI + 铁矿石)| `DESIGN_PORTFOLIO_ARCHITECTURE.md` F5 节 | 中海油接近建仓窗口(Brent < 60 + PB < 1.0)时再做,当前不需要 |
 | 3 | **短信解析 UX 改进**(防"幽灵漏加")| 见下方"已知隐患"详述 | 当前靠对账纪律兜底,可缓行 |
