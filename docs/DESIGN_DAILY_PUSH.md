@@ -1,5 +1,7 @@
 # DESIGN: 市场温度计每日推送（Daily Push）
 
+2026-12-24扩展：复用私有知识库Git发布持仓清单，GCP每天先同步，再生成市场／红利低波与个股两个栏目，超长UTF-8分页。参考价与交易条件、各类日期分开；失败保留有效副本。操作及测试见[每日持仓推送设计](DESIGN_DAILY_HOLDINGS_PUSH.md)。
+
 > 2026-12-16调度修复：每日cron改为调用POSIX启动脚本`/bin/sh /home/ec2-user/familyfund/scripts/run_daily_push.sh`。脚本通过`.`载入familyfund.env并导出变量，切换工作目录，将启动错误及Python输出统一写入push.log，保留timeout 660。原内联source在Debian默认dash中报“source: not found”，导致任务按时触发但采集进程未启动；3个回归用例验证环境／路径、退出码及启动失败日志。本机和GCP测试均通过。
 >
 > 已用cron的实际用户、shell和最小环境完成当日补发，企业微信HTTP200、errcode=0，无缓存降级。详见[调度修复证据](evidence/gcp_cron_repair_20261216.json)。

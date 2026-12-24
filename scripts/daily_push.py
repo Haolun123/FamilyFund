@@ -1,115 +1,116 @@
 #!/usr/bin/env python3
-"""每日市场温度计推送入口。
-
-由 cron 调用，非交易日自动跳过。
-用法：
-  python3 scripts/daily_push.py
-  python3 scripts/daily_push.py --force   # 忽略交易日检查，强制推送（测试用）
-
-健壮性设计：
-  - 拉取总超时 10 分钟，超时后用上次缓存数据兜底推送
-  - 缓存兜底时推送头部加 ⚠️ 提示，告知数据来自缓存
-"""
-
+"""Weekday market/dividend and holding notifications, with a Git-backed manifest."""
+import argparse
+import json
 import logging
 import os
-import sys
 import signal
+import sys
+from datetime import datetime
+from pathlib import Path
+from zoneinfo import ZoneInfo
 
-# 将 src/ 加入路径，兼容直接运行和 cron 调用
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src'))
-
-logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s %(levelname)s %(message)s',
-    datefmt='%Y-%m-%d %H:%M:%S',
-)
-
-from market_monitor import get_market_data, _load_cache
-from notifier import send_market_summary, _is_trading_day
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
+from market_monitor import get_market_data, _load_cache, append_vol_snapshot
 from fundamentals import append_fundamentals_snapshot
-from market_monitor import append_vol_snapshot
+from notifier import _format_message, send_markdown_messages, split_markdown
+from dividend_monitor import get_dividend_monitor_data
+from daily_positions import collect_positions, positions_from_cache, format_positions, format_dividend, sync_footer
+from push_manifest import sync_manifest, knowledge_repo
 
-import argparse
-from datetime import date
-
-FETCH_TIMEOUT_SEC = 600  # 10 分钟拉取总超时
+logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s %(message)s')
+FETCH_TIMEOUT_SEC = 180
 
 
-class _Timeout(Exception):
-    pass
+class _Timeout(BaseException):
+    """Do not let a library's broad Exception handler swallow the stage deadline."""
 
 
 def _timeout_handler(signum, frame):
     raise _Timeout()
 
 
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument('--force', action='store_true', help='强制推送，忽略交易日检查')
-    args = parser.parse_args()
-
-    today = date.today()
-    logging.info(f"daily_push 启动: {today}, force={args.force}")
-
-    # 交易日检查（--force 时跳过）
-    if not args.force and not _is_trading_day(today):
-        logging.info(f"{today} 非交易日，退出")
-        sys.exit(0)
-
-    _data_dir = os.environ.get('FAMILYFUND_DATA', os.path.expanduser('~/data'))
-
-    # ── 拉取市场数据（带总超时保护）──
-    market_data = None
-    using_cache = False
-
+def _bounded(seconds, operation):
     signal.signal(signal.SIGALRM, _timeout_handler)
-    signal.alarm(FETCH_TIMEOUT_SEC)
+    signal.alarm(seconds)
     try:
-        logging.info("拉取市场数据 (force_refresh=True)...")
-        market_data = get_market_data(force_refresh=True)
-        signal.alarm(0)  # 取消超时
-        logging.info("市场数据拉取完成")
-    except _Timeout:
+        return operation()
+    finally:
         signal.alarm(0)
-        logging.warning(f"拉取超时（>{FETCH_TIMEOUT_SEC}s），降级使用缓存数据")
-        market_data = _load_cache()
-        using_cache = True
-    except Exception as e:
-        signal.alarm(0)
-        logging.warning(f"拉取异常: {e}，降级使用缓存数据")
-        market_data = _load_cache()
-        using_cache = True
 
-    if not market_data:
-        logging.error("无缓存数据，无法推送")
-        sys.exit(1)
 
-    # ── 基本面快照（非关键，失败不影响推送）──
+def assemble_reports(data_dir, repo, refresh_repo=True):
+    data_dir = Path(data_dir)
+    manifest, sync = None, {'status': 'cached', 'error': '尚无有效清单'}
+    try:
+        manifest, sync = _bounded(40, lambda: sync_manifest(repo, data_dir, refresh=refresh_repo))
+        logging.info('知识库副本: %s', json.dumps(sync, ensure_ascii=False))
+    except (Exception, _Timeout):
+        logging.warning('知识库暂无有效副本；继续生成市场摘要')
+    using_cache = False
+    try:
+        market = _bounded(FETCH_TIMEOUT_SEC, lambda: get_market_data(force_refresh=True))
+    except (Exception, _Timeout):
+        market, using_cache = _load_cache(), True
+    market = market or {}
     if not using_cache:
         try:
-            stats = append_fundamentals_snapshot(_data_dir)
-            logging.info(f"基本面快照已更新: {stats}")
-        except Exception as e:
-            logging.warning(f"基本面快照更新失败（不影响推送）: {e}")
-
+            _bounded(45, lambda: append_fundamentals_snapshot(str(data_dir)))
+        except (Exception, _Timeout):
+            logging.warning('旧基本面采集未完成；其他栏目继续')
         try:
-            append_vol_snapshot(_data_dir, market_data)
-            logging.info("QVIX 历史快照已更新")
-        except Exception as e:
-            logging.warning(f"QVIX 快照更新失败（不影响推送）: {e}")
-
-    # ── 推送 ──
-    logging.info("发送推送...")
-    ok = send_market_summary(market_data, stale_cache=using_cache)
-
-    if ok:
-        logging.info("推送完成" + ("（缓存数据）" if using_cache else ""))
-        sys.exit(0)
+            append_vol_snapshot(str(data_dir), market)
+        except Exception:
+            logging.warning('波动率历史未更新')
+    try:
+        dividend = _bounded(60, lambda: get_dividend_monitor_data(str(data_dir), force_refresh=True))
+    except (Exception, _Timeout):
+        dividend = {'status': 'error'}
+    if dividend.get('status') != 'ok':
+        try:
+            dividend = json.loads((data_dir/'cache/dividend_monitor_cache.json').read_text())
+            dividend['using_cache'] = True
+        except (OSError, ValueError):
+            dividend = {'status': 'error'}
+    extra = format_dividend(dividend) + '\n\n' + sync_footer(sync)
+    market_text = _format_message(market, stale_cache=using_cache, extra_sections=extra)
+    if manifest is None:
+        position_text = '📋 **持仓个股每日估值**\n> 尚无有效已发布清单，未猜测持仓或交易目标。'
     else:
-        logging.error("推送失败")
-        sys.exit(1)
+        try:
+            rows = _bounded(120, lambda: collect_positions(manifest, data_dir))
+        except (Exception, _Timeout):
+            logging.warning('部分个股拉取未完成，按标的保留缓存/缺失状态')
+            rows = positions_from_cache(manifest, data_dir)
+        position_text = format_positions(rows, sync)
+    return market_text, position_text, sync
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--force', action='store_true', help='允许周末运行')
+    parser.add_argument('--dry-run', action='store_true', help='生成真实数据预览，不发送消息')
+    parser.add_argument('--no-sync', action='store_true', help='只验证已提交本地副本，不访问Git远程')
+    args = parser.parse_args()
+    today = datetime.now(ZoneInfo('Asia/Shanghai')).date()
+    # A-share holidays must not suppress US/HK/Europe updates.
+    if today.weekday() >= 5 and not args.force:
+        return 0
+    data_dir = os.environ.get('FAMILYFUND_DATA', os.path.expanduser('~/data'))
+    reports = assemble_reports(data_dir, knowledge_repo(), refresh_repo=not args.no_sync)
+    if args.dry_run:
+        output = Path(data_dir)/'cache/daily_push_preview.json'
+        from push_manifest import atomic_json
+        atomic_json(output, {'generated_at': datetime.now().astimezone().isoformat(),
+                             'market_dividend': reports[0], 'positions': reports[1],
+                             'sync': reports[2], 'page_bytes': [[len(p.encode('utf-8')) for p in split_markdown(text)] for text in reports[:2]]})
+        print(json.dumps({'dry_run': True, 'message_groups': 2,
+                          'page_bytes': [[len(p.encode('utf-8')) for p in split_markdown(text)] for text in reports[:2]],
+                          'preview_saved': True}, ensure_ascii=False))
+        return 0
+    success = [send_markdown_messages(text) for text in reports[:2]]
+    return 0 if all(success) else 1
 
 
 if __name__ == '__main__':
-    main()
+    sys.exit(main())

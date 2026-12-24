@@ -78,7 +78,7 @@ def _fmt_bias_cell(bias_val: float | None, signal: str, emoji: str) -> str:
     return f'{emoji} {signal} ({sign}{bias_val:.1f}%)'
 
 
-def _format_message(market_data: dict, stale_cache: bool = False) -> str:
+def _format_message(market_data: dict, stale_cache: bool = False, extra_sections: str = '') -> str:
     """将 market_data 渲染为企业微信 Markdown 字符串。"""
     today = date.today().isoformat()
     header = f'📊 **市场温度计** {today}'
@@ -175,7 +175,9 @@ def _format_message(market_data: dict, stale_cache: bool = False) -> str:
     lines.append(f'> 黄金　　　{gold_str}')
 
     lines.append('')
-    lines.append('> 数据为前一交易日收盘，仅供参考，不构成投资建议。')
+    if extra_sections:
+        lines.extend([extra_sections, ''])
+    lines.append('> 各市场/栏目日期可能不同，以标注日期为准；仅供复核，不构成自动交易指令。')
 
     return '\n'.join(lines)
 
@@ -212,9 +214,9 @@ def _send_webhook(text: str, url: str | None = None) -> bool:
             if body.get('errcode') == 0:
                 logger.info(f"推送成功 (attempt {attempt})")
                 return True
-            logger.warning(f"企业微信返回错误 (attempt {attempt}): {body}")
+            logger.warning('企业微信返回错误 (attempt %s): code=%s', attempt, body.get('errcode'))
         except Exception as e:
-            logger.warning(f"推送失败 (attempt {attempt}): {e}")
+            logger.warning('推送失败 (attempt %s): %s', attempt, type(e).__name__)
 
         if attempt < _MAX_RETRIES:
             time.sleep(_RETRY_DELAY)
@@ -226,7 +228,8 @@ def _send_webhook(text: str, url: str | None = None) -> bool:
 # 公开入口
 # ══════════════════════════════════════════════════════════════
 
-def send_market_summary(market_data: dict, stale_cache: bool = False) -> bool:
+def send_market_summary(market_data: dict, stale_cache: bool = False,
+                        extra_sections: str = '', check_trading_day: bool = True) -> bool:
     """判断交易日，格式化并推送市场温度计摘要。
 
     非交易日直接返回 True（跳过，不算失败）。
@@ -235,7 +238,7 @@ def send_market_summary(market_data: dict, stale_cache: bool = False) -> bool:
     """
     today = date.today()
 
-    if not _is_trading_day(today):
+    if check_trading_day and not _is_trading_day(today):
         logger.info(f"{today} 非交易日，跳过推送")
         print(f"{today} 非交易日，跳过推送")
         return True
@@ -251,6 +254,39 @@ def send_market_summary(market_data: dict, stale_cache: bool = False) -> bool:
         logger.error("所有数据不可用，发送错误通知")
         return _send_webhook(error_msg)
 
-    text = _format_message(market_data, stale_cache=stale_cache)
+    text = _format_message(market_data, stale_cache=stale_cache, extra_sections=extra_sections)
     print(text)  # 同时输出到日志
-    return _send_webhook(text)
+    return send_markdown_messages(text)
+
+
+def split_markdown(text: str, max_bytes: int = 3700) -> list[str]:
+    """Split at paragraph/line boundaries, respecting WeCom's UTF-8 byte limit."""
+    if max_bytes < 100:
+        raise ValueError('消息长度预算过小')
+    pages, current = [], ''
+    for paragraph in text.splitlines(keepends=True):
+        for char in paragraph:
+            if len((current + char).encode('utf-8')) > max_bytes:
+                cut = current.rfind('\n\n')
+                if cut < max(0, len(current) // 3):
+                    cut = current.rfind('\n')
+                if cut > 0:
+                    cut += 1
+                    pages.append(current[:cut])
+                    current = current[cut:]
+                else:
+                    pages.append(current)
+                    current = ''
+            current += char
+    if current:
+        pages.append(current)
+    return pages
+
+
+def send_markdown_messages(text: str) -> bool:
+    pages = split_markdown(text)
+    successes = []
+    for i, page in enumerate(pages, 1):
+        prefix = f'📄 {i}/{len(pages)}\n' if len(pages) > 1 else ''
+        successes.append(_send_webhook(prefix + page))
+    return bool(successes) and all(successes)

@@ -241,6 +241,7 @@ def _compute_metrics(rows: list[dict], bond_history: dict[str, float]) -> dict:
             if r['date'] >= cutoff5:
                 spread_win5[r['date']] = s
 
+    bond_date = latest_date if latest_date in bond_history else None
     current_bond = bond_history.get(latest_date)
     # 当天国债数据缺失时（T-1延迟），向前最多找5个交易日
     if current_bond is None and bond_history:
@@ -248,6 +249,7 @@ def _compute_metrics(rows: list[dict], bond_history: dict[str, float]) -> dict:
             fallback = (datetime.date.fromisoformat(latest_date) - datetime.timedelta(days=i)).isoformat()
             current_bond = bond_history.get(fallback)
             if current_bond is not None:
+                bond_date = fallback
                 break
     current_spread = (latest['dyr'] - current_bond) if current_bond is not None else None
 
@@ -294,23 +296,37 @@ def _compute_metrics(rows: list[dict], bond_history: dict[str, float]) -> dict:
         'max_dd':   max_dd,
         # 国债参考
         'risk_free_rate': current_bond,
+        'bond_date': bond_date,
     }
 
 
 # ── 对外接口 ──────────────────────────────────────────────────
 
 def _inject_risk_free(result: dict, data_dir: str):
-    """从nav_engine实时读取无风险利率，注入result['index']，无论缓存里是否有旧值。"""
+    """Keep the dated bond history and its spread percentile in the same convention.
+
+    Only use a dated market observation when history has no bond value. A manual
+    Sharpe-rate default is not a market 10Y yield and cannot produce a percentile.
+    """
     try:
-        from nav_engine import _load_risk_free_rate
-        rfr = _load_risk_free_rate(data_dir)
         idx = result.get('index', {})
+        if idx.get('risk_free_rate') is not None and idx.get('bond_date'):
+            return
+        with open(os.path.join(data_dir, 'cache', 'market_cache.json'), encoding='utf-8') as f:
+            bond = json.load(f).get('cn_treasury_10y') or {}
+        observed = str(bond.get('price_date') or bond.get('date') or '')[:10]
+        if not observed or not bond.get('price'):
+            return
+        rfr = float(bond['price']) / 100
         idx['risk_free_rate'] = rfr
+        idx['bond_date'] = observed
         dyr = idx.get('dyr')
         if dyr is not None and rfr is not None:
             idx['spread'] = dyr - rfr
         else:
             idx['spread'] = None
+        idx['spread_pct5'] = None
+        idx['spread_pct_all'] = None
     except Exception:
         pass
 def get_dividend_monitor_data(data_dir: str, force_refresh: bool = False) -> dict:

@@ -2642,6 +2642,15 @@ if tab_update.open:
                 st.success(f"已保存 {len(save_df)} 条记录 (日期: {new_date_str}) 到 {os.path.basename(csv_path)}")
                 st.balloons()
 
+                # Only publish the minimal local replica; GitHub publication follows
+                # the knowledge-base commit workflow and never uploads the ledger.
+                try:
+                    from push_manifest import export_manifest
+                    _push_export = export_manifest(os.path.dirname(csv_path))
+                    st.info('📋 每日推送清单已更新；随知识库提交到GitHub后，GCP自动采用新版。')
+                except Exception:
+                    st.warning('持仓已保存；每日推送清单生成失败，GCP继续使用上次发布版本。')
+
                 # ─── 自动生成 MD 周报 ───
                 try:
                     from weekly_report import generate_weekly_report
@@ -3706,6 +3715,7 @@ if tab_market.open:
         else:
             _idx = _div['index']
             st.caption(f"数据日期：{_idx['date']}  ·  缓存：{_div.get('updated','')[:16]}")
+            st.caption(f"中国10Y国债日期：{_idx.get('bond_date') or '未取得'}；无可靠日期时不生成利差分位。")
 
             # ── 512890 / H30269 ──────────────────────────────────
             st.markdown("**华泰柏瑞中证红利低波动ETF（512890）· H30269**")

@@ -268,6 +268,17 @@ def update_decision(
         json.dump(data, f, ensure_ascii=False, indent=2)
     os.replace(tmp_path, path)
 
+    # Keep the local notification replica current after a real decision update.
+    # Staging directories used by research review/publishing must not export it.
+    data_dir = os.environ.get('FAMILYFUND_DATA', '')
+    if data_dir and os.path.abspath(reports_dir) == os.path.abspath(get_reports_dir(data_dir)):
+        try:
+            from push_manifest import export_manifest
+            export_manifest(data_dir)
+        except Exception:
+            import logging
+            logging.getLogger(__name__).warning('决策已保存；每日推送清单尚未更新，可由导出脚本重试')
+
 
 def format_decision_badge(decision: dict | None) -> str:
     """返回简短决策标签字符串。
