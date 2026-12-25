@@ -1,6 +1,6 @@
 # FamilyFund 功能改进清单
 
-> **最后更新**：2026-12-24
+> **最后更新**：2026-12-25
 >
 > 本文件只做状态跟踪和优先级排序。详细设计见各 `DESIGN_XXX.md` 文件。
 
@@ -10,6 +10,7 @@
 
 | 功能 | 实现位置 |
 |------|---------|
+| 研报来源跨Harness归档约定：PDF留iCloud FamilyFund，Obsidian/GitHub/GCP同步主稿与可追溯底稿，兼容现有目录名 | CLAUDE.md、AGENTS.md；见DESIGN_RESEARCH_LIBRARY.md归档规则；全局与vault入口同步 |
 | 每日市场推送加入红利低波及持仓个股估值、现行条件和研报价格情景；私有知识库Git副本、日期/SHA、回退与UTF-8分页 | push_manifest.py、daily_positions.py、daily_push.py；见DESIGN_DAILY_HOLDINGS_PUSH.md |
 | 按用户要求停用GCP的FlightRMS服务、自启及航空周／月报；保留市场温度计工作日08:30任务及所有航空历史数据 | 见DESIGN_CLOUD_WORKLOAD_MIGRATION.md第十四节；实机确认inactive／disabled、航空进程0、市场任务原文未变，原配置已备份 |
 | 手工家庭年度财务复盘skill：全年收支、SAP、家族本金与共享损益、净资产衔接及下一年预算；不新增UI或自动任务 | [docs/skills/annual-financial-review/SKILL.md](skills/annual-financial-review/SKILL.md)；正式2026年报待年末Q4及全年鲨鱼流水 |

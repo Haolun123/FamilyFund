@@ -1,5 +1,11 @@
 # FamilyFund 用户操作手册
 
+## 研报与原始财报在哪里（2026-12-25）
+
+原始PDF在iCloud FamilyFund研报库的标的reports/，目录由FINANCE_REPORTS_DIR或$FAMILYFUND_DATA/Finance Reports确定。观察标的位于_watchlist/。Obsidian保存研报、来源网址、关键页摘录、行情和可复算底稿，知识库GitHub/GCP同步这些副本，默认不包含PDF。
+
+底稿可能叫sources、_sources或研究底稿_<日期>，均为正常布局。查资料时先看研报末尾的来源与底稿入口；需要全文时到FamilyFund的reports/或原始网址。没有vault PDF不代表未归档。完整约定见[研报库归档规则](DESIGN_RESEARCH_LIBRARY.md)。
+
 ## 页面加载与切换（2026-12-19）
 
 Dashboard只加载当前Tab。打开Son Fund时无需等待其他页面的行情查询；切换页面会触发对应内容加载。文本、表格编辑、确认框和已应用草稿会保留在当前会话中，交易仍须明确应用并保存后才写入账本。刷新报价按钮继续只处理所在页面的持仓。
