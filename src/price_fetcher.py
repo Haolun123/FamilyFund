@@ -23,7 +23,158 @@
 
 import math
 import re
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor, Future, wait, FIRST_COMPLETED
 from datetime import date
+
+
+REFRESH_BUDGET_SECONDS = 20.0
+REQUEST_TIMEOUT_SECONDS = 5.0
+MAX_WORKERS = 4
+MAX_SOURCE_WORKERS = 2
+SOURCE_INTERVAL_SECONDS = 0.25
+RATE_LIMIT_COOLDOWN_SECONDS = 60.0
+
+# One bounded pool per process. No executor context manager: its exit would
+# wait for running I/O and defeat the UI deadline. Workers never touch drafts.
+_EXECUTOR = ThreadPoolExecutor(max_workers=MAX_WORKERS, thread_name_prefix='fund-quotes')
+_REFRESH_LOCK = threading.Lock()
+_CONTROL_LOCK = threading.Lock()
+_BACKGROUND = set()
+_COOLDOWNS = {}
+_NEXT_REQUEST = {}
+_LOCAL = threading.local()
+
+
+class _BudgetExpired(Exception):
+    pass
+
+
+class _RateLimited(Exception):
+    def __init__(self, source):
+        self.source = source
+
+
+def _error(msg, **extra):
+    return dict(price=None, date=None, status='error', msg=msg, **extra)
+
+
+def _cooling(source):
+    with _CONTROL_LOCK:
+        return _COOLDOWNS.get(source, 0) > time.monotonic()
+
+
+def _mark_limited(source):
+    with _CONTROL_LOCK:
+        _COOLDOWNS[source] = time.monotonic() + RATE_LIMIT_COOLDOWN_SECONDS
+
+
+def _is_rate_limit(exc):
+    text = str(exc).lower()
+    return '429' in text or 'too many requests' in text or 'ratelimit' in type(exc).__name__.lower()
+
+
+class _Batch:
+    def __init__(self, deadline):
+        self.deadline = deadline
+        self.cancelled = threading.Event()
+        self.cache = {}
+        self.lock = threading.Lock()
+
+    def remaining(self):
+        remaining = self.deadline - time.monotonic()
+        if self.cancelled.is_set() or remaining <= 0:
+            raise _BudgetExpired()
+        return remaining
+
+    def cached(self, key, fetch):
+        # Single flight, including failures, for shared stock quotes and FX.
+        with self.lock:
+            owner = key not in self.cache
+            future = self.cache.setdefault(key, Future())
+        if owner:
+            try:
+                future.set_result(fetch())
+            except Exception as exc:
+                future.set_exception(exc)
+        return future.result(timeout=self.remaining())
+
+
+def _before_request(source):
+    batch = getattr(_LOCAL, 'batch', None)
+    remaining = batch.remaining() if batch else REQUEST_TIMEOUT_SECONDS
+    with _CONTROL_LOCK:
+        now = time.monotonic()
+        if _COOLDOWNS.get(source, 0) > now:
+            raise _RateLimited(source)
+        delay = max(0.0, _NEXT_REQUEST.get(source, 0) - now)
+        if delay >= remaining:
+            raise _BudgetExpired()
+        _NEXT_REQUEST[source] = now + delay + SOURCE_INTERVAL_SECONDS
+    if delay:
+        if batch:
+            if batch.cancelled.wait(delay):
+                raise _BudgetExpired()
+        else:
+            time.sleep(delay)
+    if _cooling(source):
+        raise _RateLimited(source)
+    return min(REQUEST_TIMEOUT_SECONDS, batch.remaining()) if batch else REQUEST_TIMEOUT_SECONDS
+
+
+def _failure(exc, source):
+    if isinstance(exc, _RateLimited) or _is_rate_limit(exc):
+        source = exc.source if isinstance(exc, _RateLimited) else source
+        _mark_limited(source)
+        return _error('数据源限流，已暂停查询；请稍后刷新或手动填写。',
+                      rate_limited=True, rate_limit_source=source)
+    if isinstance(exc, (_BudgetExpired, TimeoutError)):
+        return _error('本轮等待已结束，请手动填写。', timed_out=True)
+    return _error('报价查询失败，请手动填写。')
+
+
+def _quote_series(symbol):
+    def fetch():
+        import pandas as pd
+        import yfinance as yf
+        try:
+            timeout = _before_request('yahoo')
+            # A per-ticker history call avoids download's shared result state
+            # and nested worker pools. No 30/60-second retry in this UI path.
+            frame = yf.Ticker(symbol).history(period='5d', auto_adjust=True,
+                actions=False, timeout=timeout, raise_errors=True)
+        except Exception as exc:
+            if _is_rate_limit(exc):
+                _mark_limited('yahoo')
+                raise _RateLimited('yahoo') from exc
+            raise
+        if frame is None or frame.empty:
+            return None
+        series = pd.to_numeric(frame['Close'], errors='coerce')
+        series = series[series.map(lambda v: math.isfinite(float(v)) and float(v) > 0)]
+        return series if not series.empty else None
+    batch = getattr(_LOCAL, 'batch', None)
+    return batch.cached(('quote', symbol), fetch) if batch else fetch()
+
+
+def _get_fx(currency):
+    def fetch():
+        import requests
+        from fx_service import FX_API_URL
+        response = requests.get(FX_API_URL + '/latest',
+            params={'from': currency, 'to': 'CNY'}, timeout=_before_request('fx'))
+        if response.status_code == 429:
+            _mark_limited('fx')
+            raise _RateLimited('fx')
+        response.raise_for_status()
+        value = response.json()
+        rate = float(value['rates']['CNY'])
+        if not math.isfinite(rate) or rate <= 0:
+            raise ValueError('invalid FX')
+        return rate, str(value.get('date') or '')[:10]
+    batch = getattr(_LOCAL, 'batch', None)
+    return batch.cached(('fx', currency), fetch) if batch else fetch()
 
 
 EXCHANGE_TRADED_ETFS = {
@@ -94,8 +245,11 @@ def _fetch_eastmoney(code: str) -> dict:
         r = requests.get(
             url,
             headers={'Referer': 'https://fund.eastmoney.com/'},
-            timeout=10,
+            timeout=_before_request('eastmoney'),
         )
+        if r.status_code == 429:
+            _mark_limited('eastmoney')
+            raise _RateLimited('eastmoney')
         if not r.ok:
             return {'price': None, 'date': None, 'status': 'error', 'msg': f'HTTP {r.status_code}'}
         lst = r.json().get('Data', {}).get('LSJZList', [])
@@ -109,7 +263,7 @@ def _fetch_eastmoney(code: str) -> dict:
             'msg':    '天天基金',
         }
     except Exception as e:
-        return {'price': None, 'date': None, 'status': 'error', 'msg': str(e)}
+        return _failure(e, 'eastmoney')
 
 
 # ── yfinance ──────────────────────────────────────────────
@@ -117,10 +271,7 @@ def _fetch_eastmoney(code: str) -> dict:
 def _fetch_yf(symbol: str, label: str = '') -> dict:
     """拉取 yfinance 最新收盘价。"""
     try:
-        import sys, os
-        sys.path.insert(0, os.path.join(os.path.dirname(__file__)))
-        from market_monitor import _fetch_yfinance
-        series = _fetch_yfinance(symbol, period='5d')
+        series = _quote_series(symbol)
         if series is None or series.empty:
             return {'price': None, 'date': None, 'status': 'error', 'msg': f'{symbol} 无数据'}
         price = float(series.iloc[-1])
@@ -132,20 +283,18 @@ def _fetch_yf(symbol: str, label: str = '') -> dict:
             'msg':    label or symbol,
         }
     except Exception as e:
-        return {'price': None, 'date': None, 'status': 'error', 'msg': str(e)}
+        return _failure(e, 'yahoo')
 
 
 def _fetch_gold_cny() -> dict:
     """黄金：GC=F（USD/troy oz）× USD/CNY / 31.1035 → 元/克"""
     try:
-        from market_monitor import _fetch_yfinance
-        from fx_service import get_exchange_rate
-        series = _fetch_yfinance('GC=F', period='5d')
+        series = _quote_series('GC=F')
         if series is None or series.empty:
             return {'price': None, 'date': None, 'status': 'error', 'msg': 'GC=F 无数据'}
         price_usd_oz = float(series.iloc[-1])
         nav_date = str(series.index[-1])[:10]
-        usd_cny = get_exchange_rate('USD', 'CNY')
+        usd_cny, fx_date = _get_fx('USD')
         if not usd_cny:
             return {'price': None, 'date': None, 'status': 'error', 'msg': '汇率获取失败'}
         price_cny_g = round(price_usd_oz * usd_cny / 31.1035, 4)
@@ -153,10 +302,11 @@ def _fetch_gold_cny() -> dict:
             'price':  price_cny_g,
             'date':   nav_date,
             'status': 'ok',
+            'fx_date': fx_date,
             'msg':    f'GC=F × USD/CNY / 31.1035',
         }
     except Exception as e:
-        return {'price': None, 'date': None, 'status': 'error', 'msg': str(e)}
+        return _failure(e, 'yahoo')
 
 
 def _fetch_hk_with_fx(symbol: str, label: str = '') -> dict:
@@ -173,56 +323,50 @@ def _fetch_hk_with_fx(symbol: str, label: str = '') -> dict:
         }
     """
     try:
-        from market_monitor import _fetch_yfinance
-        from fx_service import get_exchange_rate
-        series = _fetch_yfinance(symbol, period='5d')
+        series = _quote_series(symbol)
         if series is None or series.empty:
             return {'price': None, 'date': None, 'status': 'error', 'msg': f'{symbol} 无数据'}
         price_hkd = float(series.iloc[-1])
         nav_date = str(series.index[-1])[:10]
         try:
-            hkd_cny = float(get_exchange_rate('HKD', 'CNY'))
+            hkd_cny, fx_date = _get_fx('HKD')
         except Exception as fx_err:
-            return {
-                'price': None, 'date': None, 'status': 'error',
-                'msg': f'{symbol} 汇率获取失败: {fx_err}',
-            }
+            return _failure(fx_err, 'fx')
         return {
             'price':    price_hkd,
             'currency': 'HKD',
             'fx_rate':  hkd_cny,
             'date':     nav_date,
+            'fx_date':  fx_date,
             'status':   'ok',
             'msg':      f'{label or symbol} (HKD × {hkd_cny:.4f})',
         }
     except Exception as e:
-        return {'price': None, 'date': None, 'status': 'error', 'msg': str(e)}
+        return _failure(e, 'yahoo')
 
 def _fetch_sap_with_fx() -> dict:
     """SAP.DE：法兰克福股价（EUR）+ EUR/CNY 实时汇率。"""
     try:
-        from market_monitor import _fetch_yfinance
-        from fx_service import get_exchange_rate
-        series = _fetch_yfinance('SAP.DE', period='5d')
+        series = _quote_series('SAP.DE')
         if series is None or series.empty:
             return {'price': None, 'date': None, 'status': 'error', 'msg': 'SAP.DE 无数据'}
         price_eur = float(series.iloc[-1])
         nav_date  = str(series.index[-1])[:10]
         try:
-            eur_cny = float(get_exchange_rate('EUR', 'CNY'))
+            eur_cny, fx_date = _get_fx('EUR')
         except Exception as fx_err:
-            return {'price': None, 'date': None, 'status': 'error',
-                    'msg': f'SAP EUR/CNY 汇率获取失败: {fx_err}'}
+            return _failure(fx_err, 'fx')
         return {
             'price':    price_eur,
             'currency': 'EUR',
             'fx_rate':  eur_cny,
             'date':     nav_date,
+            'fx_date':  fx_date,
             'status':   'ok',
             'msg':      f'SAP.DE (EUR × {eur_cny:.4f})',
         }
     except Exception as e:
-        return {'price': None, 'date': None, 'status': 'error', 'msg': str(e)}
+        return _failure(e, 'yahoo')
 
 
 
@@ -274,17 +418,65 @@ def _route(code: str) -> dict:
 
 # ── 公开 API ──────────────────────────────────────────────
 
-def fetch_latest_prices(raw_df, data_dir: str = None) -> dict:
-    """批量拉取持仓最新价格。
+def _job_key(code, yf_map):
+    if code in ('GOLD', 'GOLD.P'):
+        return 'yahoo', 'GC=F', 'gold'
+    if code in EXCHANGE_TRADED_ETFS:
+        return 'yahoo', EXCHANGE_TRADED_ETFS[code], 'stock'
+    if re.fullmatch(r'\d{6}', code):
+        return ('yahoo', yf_map[code], 'stock') if code in yf_map else ('eastmoney', code, 'fund')
+    if re.fullmatch(r'\d{6}\.(SS|SZ)', code, re.IGNORECASE):
+        return 'yahoo', code.upper(), 'stock'
+    if re.fullmatch(r'HK\d+', code, re.IGNORECASE) or re.fullmatch(r'\d+\.HK', code, re.IGNORECASE):
+        number = code[2:] if code.upper().startswith('HK') else code[:-3]
+        return 'yahoo', (number.lstrip('0') or '0').zfill(4) + '.HK', 'HKD'
+    if code == 'SAP.DE':
+        return 'yahoo', code, 'EUR'
+    return None
+
+
+def _worker(batch, code, yf_map, source):
+    _LOCAL.batch = batch
+    try:
+        batch.remaining()
+        if re.fullmatch(r'\d{6}', code) and code not in EXCHANGE_TRADED_ETFS and code in yf_map:
+            result = _fetch_yf(yf_map[code], f'A股 {code}')
+        else:
+            result = _route(code)
+        if result.get('status') == 'ok':
+            values = [result.get('price')]
+            if result.get('currency'):
+                values.append(result.get('fx_rate'))
+            if any(v is None or not math.isfinite(float(v)) or float(v) <= 0 for v in values):
+                result = _error('报价或汇率无效，请手动填写。')
+        limited_source = result.get('rate_limit_source', source)
+        if result.get('rate_limited') and not _cooling(limited_source):
+            _mark_limited(limited_source)
+    except Exception as exc:
+        result = _failure(exc, source)
+    finally:
+        del _LOCAL.batch
+    return time.monotonic(), result
+
+
+def fetch_latest_prices(raw_df, data_dir: str = None, *, timeout: float = REFRESH_BUDGET_SECONDS) -> dict:
+    """有界并发拉取持仓，整轮默认等待20秒；迟到结果只丢弃不回写。
 
     Args:
         raw_df:   portfolio.csv 的 DataFrame
         data_dir: $FAMILYFUND_DATA 路径，用于读取 yf_symbols.json 区分基金/股票
+        timeout: 整轮等待预算，含排队时间；请求自身最多5秒，不自动重试
 
     Returns:
         {code: {'price', 'date', 'status', 'msg'}, ...}
         status: 'ok' | 'manual' | 'error'
     """
+    global _BACKGROUND
+    if not math.isfinite(timeout) or timeout <= 0:
+        raise ValueError('timeout必须为有限正数')
+    deadline = time.monotonic() + timeout
+    if raw_df is None or raw_df.empty:
+        return {}
     # 读取 yf_symbols 映射，有映射的 6位数字代码视为股票而非基金
     yf_map = {}
     if data_dir:
@@ -302,16 +494,71 @@ def fetch_latest_prices(raw_df, data_dir: str = None) -> dict:
 
     latest_date = raw_df['Date'].max()
     holdings = raw_df[raw_df['Date'] == latest_date]
-    codes = holdings['Code'].unique().tolist()
+    codes = list(dict.fromkeys(str(code) for code in holdings['Code']))
 
-    results = {}
+    results, jobs = {}, {}
     for code in codes:
-        code = str(code)
-        # 6位数字且在 yf_symbols 中 → A股个股，走 yfinance
-        if code in EXCHANGE_TRADED_ETFS:
-            results[code] = _route(code)
-        elif re.match(r'^\d{6}$', code) and code in yf_map:
-            results[code] = _fetch_yf(yf_map[code], f'A股 {code}')
+        key = _job_key(code, yf_map)
+        if key:
+            jobs.setdefault(key, []).append(code)
         else:
             results[code] = _route(code)
-    return results
+    if not jobs:
+        return results
+
+    def finish(key, result):
+        for code in jobs[key]:
+            results[code] = dict(result)
+
+    busy = _error('已有净值请求尚未结束，本次没有重复查询；请稍后刷新或手动填写。', busy=True)
+    if not _REFRESH_LOCK.acquire(blocking=False):
+        for key in jobs:
+            finish(key, busy)
+        return {code: results[code] for code in codes}
+    batch = _Batch(deadline)
+    active, todo = {}, list(jobs)
+    try:
+        _BACKGROUND = {future for future in _BACKGROUND if not future.done()}
+        if _BACKGROUND:
+            for key in jobs:
+                finish(key, busy)
+            return {code: results[code] for code in codes}
+        while todo or active:
+            if time.monotonic() >= deadline:
+                break
+            for key in list(todo):
+                if _cooling(key[0]):
+                    todo.remove(key)
+                    finish(key, _error('数据源正在冷却，请稍后刷新或手动填写。', rate_limited=True))
+                    continue
+                if len(active) >= MAX_WORKERS:
+                    break
+                if sum(k[0] == key[0] for k in active.values()) >= MAX_SOURCE_WORKERS:
+                    continue
+                todo.remove(key)
+                active[_EXECUTOR.submit(_worker, batch, jobs[key][0], yf_map, key[0])] = key
+            if not active:
+                break
+            done, _ = wait(active, timeout=max(0, deadline - time.monotonic()), return_when=FIRST_COMPLETED)
+            for future in done:
+                key = active.pop(future)
+                finished, result = future.result()
+                if finished <= deadline:
+                    finish(key, result)
+        # Accept completions that met the deadline even if the collector itself
+        # was briefly descheduled. Never wait for a late future here.
+        for future, key in active.items():
+            if future.done() and not future.cancelled():
+                finished, result = future.result()
+                if finished <= deadline:
+                    finish(key, result)
+        for key, aliases in jobs.items():
+            if aliases[0] not in results:
+                finish(key, _error(f'本轮{timeout:g}秒等待已结束，请手动填写。', timed_out=True))
+        return {code: results[code] for code in codes}
+    finally:
+        batch.cancelled.set()
+        for future in active:
+            future.cancel()
+        _BACKGROUND = {future for future in active if not future.done()}
+        _REFRESH_LOCK.release()

@@ -2394,7 +2394,7 @@ if tab_update.open:
         # ─── 刷新净值 ───
         _rf_col1, _rf_col2, _rf_col3 = st.columns([1, 1, 4])
         with _rf_col1:
-            if st.button("🔄 刷新净值", key="refresh_prices", help="自动拉取最新净值填入编辑区，固定收益需手动确认"):
+            if st.button("🔄 刷新净值", key="refresh_prices", help="整轮最多等待约20秒，成功项填入编辑区，失败项与固定收益可手动填写"):
                 st.session_state['_refresh_prices'] = True
                 st.rerun()
         with _rf_col2:
@@ -2437,8 +2437,11 @@ if tab_update.open:
 
         if st.session_state.pop('_refresh_prices', False):
             from price_fetcher import fetch_latest_prices
+            from time import monotonic
+            _refresh_started = monotonic()
             with st.spinner("拉取最新净值..."):
                 _price_results = fetch_latest_prices(raw_df, os.path.dirname(csv_path))
+            _refresh_elapsed = monotonic() - _refresh_started
             # 写入 session_state 的编辑模板
             _template = st.session_state['update_template'].copy()
             _ok, _manual, _err = 0, 0, 0
@@ -2450,7 +2453,7 @@ if tab_update.open:
                     continue
                 _price_ok = (res['status'] == 'ok'
                              and res['price'] is not None
-                             and not _math.isnan(float(res['price'])))
+                             and _math.isfinite(float(res['price'])) and float(res['price']) > 0)
                 if _price_ok:
                     _template.at[i, 'Current_Price'] = res['price']
                     # 港股等带外币的资产：同步更新 Currency / Exchange_Rate
@@ -2470,7 +2473,8 @@ if tab_update.open:
             from price_fetcher import stamp_quote_dates
             _template = stamp_quote_dates(_template, _price_results)
             st.session_state['update_template'] = _template
-            st.session_state['_refresh_summary'] = {'ok': _ok, 'manual': _manual, 'err': _err, 'results': _price_results}
+            st.session_state['_refresh_summary'] = {'ok': _ok, 'manual': _manual, 'err': _err,
+                'results': _price_results, 'elapsed': _refresh_elapsed}
             st.rerun()
 
         # 单标的重试逻辑已移除，失败直接手动输入
@@ -2484,6 +2488,8 @@ if tab_update.open:
                     st.warning(f"已刷新 {_ok} 个  |  ⚠️ {_manual} 个需手动  |  ❌ {_err} 个失败")
                 else:
                     st.success(f"已刷新 {_ok} 个标的  |  {_manual} 个需手动确认")
+                if 'elapsed' in _s:
+                    st.caption(f"本轮用时 {_s['elapsed']:.1f} 秒；失败项保留原值，请手动填写并确认报价日期。")
             with _close_col:
                 if st.button("✕", key="close_refresh_summary", help="关闭"):
                     del st.session_state['_refresh_summary']
@@ -7048,6 +7054,7 @@ if tab_son.open:
 
         # 初始化 session state
         if 'son_update_template' not in st.session_state:
+            st.session_state.pop('_son_refresh_summary', None)
             if son_df is not None and not son_df.empty:
                 _son_last_date = son_df['Date'].max()
                 _son_template = son_df[son_df['Date'] == _son_last_date].drop(columns=['Date']).reset_index(drop=True)
@@ -7241,36 +7248,69 @@ if tab_son.open:
 
         # 步骤三：刷新净值 + 编辑表格
         st.subheader("步骤三：确认持仓数据")
-        if st.button("🔄 刷新净值", key="son_refresh"):
+        if st.button("🔄 刷新净值", key="son_refresh", help="整轮最多等待约20秒，失败项保留原值，可在下方表格手动填写"):
             st.session_state['_son_refresh'] = True
             st.rerun()
 
         if st.session_state.pop('_son_refresh', False):
             from price_fetcher import fetch_latest_prices
+            from time import monotonic
             import math as _mson
             _son_raw = load_portfolio(SON_CSV) if os.path.exists(SON_CSV) and os.path.getsize(SON_CSV) > 0 else pd.DataFrame()
+            _son_refresh_started = monotonic()
             with st.spinner("拉取净值..."):
                 _son_prices = fetch_latest_prices(
                     son_df if son_df is not None and not son_df.empty else _son_raw,
                     SON_DATA_DIR)
+            _son_elapsed = monotonic() - _son_refresh_started
             _son_tmpl = st.session_state['son_update_template'].copy()
             _son_ok = 0
             for i, row in _son_tmpl.iterrows():
                 code = str(row.get('Code', ''))
                 res = _son_prices.get(code)
-                if res and res['status'] == 'ok' and res['price'] is not None:
+                if res and res['status'] == 'ok':
                     try:
-                        if not _mson.isnan(float(res['price'])):
+                        if res.get('price') is not None and _mson.isfinite(float(res['price'])) and float(res['price']) > 0:
                             _son_tmpl.at[i, 'Current_Price'] = res['price']
+                            if res.get('currency') and res.get('fx_rate'):
+                                _son_tmpl.at[i, 'Currency'] = res['currency']
+                                _son_tmpl.at[i, 'Exchange_Rate'] = res['fx_rate']
                             _son_ok += 1
+                        else:
+                            res['status'] = 'error'
+                            res['msg'] = '返回无效报价，请手动填写。'
                     except Exception:
-                        pass
+                        res['status'] = 'error'
+                        res['msg'] = '返回无效报价，请手动填写。'
             from price_fetcher import stamp_quote_dates
             _son_tmpl = stamp_quote_dates(_son_tmpl, _son_prices)
             st.session_state['son_update_template'] = normalize_cash(_son_tmpl)
             st.session_state['son_editor_version']=st.session_state.get('son_editor_version',0)+1
-            st.success(f"已刷新 {_son_ok} 个标的")
+            st.session_state['_son_refresh_summary'] = {'ok': _son_ok, 'results': _son_prices,
+                'manual': sum(r['status'] == 'manual' for r in _son_prices.values()),
+                'err': sum(r['status'] != 'manual' and (r['status'] != 'ok' or not r.get('price')
+                    or not _mson.isfinite(float(r['price'])) or float(r['price']) <= 0)
+                    for r in _son_prices.values()), 'elapsed': _son_elapsed}
             st.rerun()
+
+        if '_son_refresh_summary' in st.session_state:
+            _son_summary = st.session_state['_son_refresh_summary']
+            _son_message = (f"已刷新 {_son_summary['ok']} 个  |  {_son_summary['manual']} 个需手动确认"
+                            f"  |  {_son_summary['err']} 个失败")
+            if _son_summary['err']:
+                st.warning(_son_message)
+            else:
+                st.success(_son_message)
+            st.caption(f"本轮用时 {_son_summary['elapsed']:.1f} 秒；失败项保留原值，在下方表格填写并确认报价日期。")
+            with st.expander('刷新详情', expanded=bool(_son_summary['err'])):
+                _son_names = dict(zip(st.session_state['son_update_template'].Code.astype(str),
+                                     st.session_state['son_update_template'].Name.astype(str)))
+                for _son_code, _son_result in _son_summary['results'].items():
+                    _son_label = f"{_son_names.get(_son_code, _son_code)}（{_son_code}）"
+                    if _son_result['status'] == 'ok':
+                        st.caption(f"✅ {_son_label}：{_son_result.get('price')}（{_son_result.get('date') or '日期未提供'}）")
+                    else:
+                        st.caption(f"⚠️ {_son_label}：{_son_result.get('msg', '请手动填写')}")
 
         _son_edited = st.data_editor(
             st.session_state['son_update_template'],
@@ -7349,7 +7389,7 @@ if tab_son.open:
             _son_error=str(exc); st.error(_son_error)
         st.divider()
         if st.button('重置子基金本期草稿',key='son_reset'):
-            for key in ['son_update_template','son_base_signature','son_pending_transactions','son_buy_entries','son_sms_parsed','son_dca_parsed','son_confirm']:
+            for key in ['son_update_template','son_base_signature','son_pending_transactions','son_buy_entries','son_sms_parsed','son_dca_parsed','son_confirm','_son_refresh_summary']:
                 st.session_state.pop(key,None)
             st.session_state['son_editor_version']=st.session_state.get('son_editor_version',0)+1
             st.session_state['son_date_manual'] = False

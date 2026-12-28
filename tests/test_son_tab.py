@@ -143,6 +143,29 @@ def test_refresh_quote_dates_with_numeric_evidence_columns(tmp_path,monkeypatch)
     assert (tmp_path/'portfolio.csv').read_bytes() == before
 
 
+def test_timeout_feedback_preserves_original_quote_and_manual_edit(tmp_path, monkeypatch):
+    import price_fetcher
+    monkeypatch.setattr(price_fetcher, 'fetch_latest_prices', lambda *args: {
+        '021000': dict(status='error', price=None, date=None, timed_out=True,
+                       msg='本轮20秒等待已结束，请手动填写。'),
+        'CASH': dict(status='ok', price=1., date='2026-10-30', msg='固定')})
+    at = app(tmp_path, monkeypatch)
+    before = (tmp_path/'portfolio.csv').read_bytes()
+    widget(at.button, '🔄 刷新净值').click().run()
+    assert not at.exception
+    assert any('1 个失败' in w.value for w in at.warning)
+    assert any('本轮20秒等待已结束' in w.value for w in at.caption)
+    assert at.session_state['son_update_template'].iloc[0].Current_Price == 2.
+    manual = at.session_state['son_update_template'].copy()
+    manual.loc[manual.Code == '021000', 'Current_Price'] = 2.1137
+    at.session_state['son_update_template'] = manual
+    at.run()
+    assert at.session_state['son_update_template'].iloc[0].Current_Price == 2.1137
+    assert (tmp_path/'portfolio.csv').read_bytes() == before
+    widget(at.button, '重置子基金本期草稿').click().run()
+    assert '_son_refresh_summary' not in at.session_state
+
+
 def test_manual_buy_stages_real_transaction_with_cash_units(tmp_path,monkeypatch):
     at=app(tmp_path,monkeypatch)
     widget(at.button,'＋ 买入').click().run()

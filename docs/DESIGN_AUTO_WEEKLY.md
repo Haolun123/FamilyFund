@@ -1,11 +1,13 @@
 # DESIGN: Weekly Update 自动化（Auto Weekly Update）
 
-> **状态**：待实现（P2）
-> **日期**：2026-05-09（更新）
+> **状态**：已实现；2026-12-28优化净值刷新并发与等待预算
+> **日期**：2026-05-09（设计），2026-12-28（更新）
 
 ---
 
 ## 功能定位
+
+2026-12-28：主基金与Son Fund刷新净值统一采用20秒整轮等待预算；4线程、同源2任务、失败保留原值并手填，且迟到请求不回写。现行实现和验证见[净值刷新设计](DESIGN_PRICE_REFRESH.md)。下文保留早期设计背景；短信／文本及Son记账以对应现行设计和代码为准。
 
 减少每周对账的手动操作量。当前最大的摩擦点：
 
@@ -29,7 +31,7 @@
 | 007194 | 长城短债A | 天天基金 API | ✅ |
 | 601838 | 成都银行 | akshare `stock_zh_a_spot_em` | ✅ |
 | HK0700 | 腾讯控股 | yfinance `0700.HK` | ✅ |
-| SAP.DE | SAP | yfinance `SAP`（ADR） | ✅ |
+| SAP.DE | SAP | yfinance `SAP.DE`（法兰克福）＋EUR/CNY | ✅ |
 | GOLD / GOLD.P | 黄金 | yfinance `GC=F` + CNY/USD 汇率换算 | ✅ |
 | GD040219 | 周周宝 | ❌ 平台专属，无公开接口 |
 | JY040214 | 月月宝 | ❌ 平台专属，无公开接口 |
@@ -84,7 +86,7 @@ def _route_code(code: str) -> str:
 ```
 [Ledger Tab → Weekly Update 区域]
   点击「🔄 刷新净值」按钮
-  → Spinner 加载（约3-5秒）
+  → Spinner 加载（整轮最多等待约20秒，允许部分成功）
   → 编辑区 Current_Price 列自动填入
     - 成功的行：绿色高亮，显示净值日期
     - 失败的行：红色，保留上期价格，提示原因
