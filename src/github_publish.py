@@ -145,7 +145,9 @@ def build_publication(data_dir, son_dir, repo):
                 add('_decisions.md', preserve_decision_notes(_build_decisions_file(decisions, cost, latest), old))
                 add('snapshots/' + latest + '.md', _snapshot_evidence(
                     _build_snapshot_frontmatter(latest, nav, allocation, xirr,
-                        float(nav.iloc[-1]['Max_Drawdown(%)']), cash, None), digest))
+                        # The engine column is percent; the legacy renderer
+                        # takes a fraction, as does Weekly Update's sync path.
+                        float(nav.iloc[-1]['Max_Drawdown(%)']) / 100.0, cash, None), digest))
                 individual = cost[cost.Asset_Class.isin(['Individual_Stock', 'Company_Stock', 'Smart_Beta'])
                                   & (cost.Market_Value > 0)]
                 for _, row in individual.iterrows():

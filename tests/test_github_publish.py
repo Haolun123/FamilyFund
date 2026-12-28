@@ -105,6 +105,23 @@ def test_same_day_tiny_change_is_detected_by_source_digest(setup):
     assert 'familyfund/son_fund/snapshots/2026-12-21.md' in status['pending']
 
 
+def test_snapshot_drawdown_is_percent_without_double_scaling(setup):
+    data, son, repo, _ = setup
+    frame = pd.read_csv(data / 'portfolio.csv', dtype={'Code': str})
+    last_stock = (frame.Date == '2026-12-25') & (frame.Code == '600001.SS')
+    frame.loc[last_stock, 'Current_Price'] = 1.0
+    frame.loc[last_stock, 'Total_Value'] = 100.0
+    frame.to_csv(data / 'portfolio.csv', index=False)
+    # Fund value falls from 1200 to 1100 with no external flow: -8.33%.
+    plan = g.build_publication(data, son, repo)
+    snapshot = plan.files['familyfund/snapshots/2026-12-25.md'].decode()
+    assert 'max_drawdown: -8.33\n' in snapshot
+    assert 'max_drawdown: -833' not in snapshot
+    g.publish(plan, repo, data)
+    assert 'max_drawdown: -8.33\n' in git(repo, 'show', 'HEAD:familyfund/snapshots/2026-12-25.md')
+    assert not g.publication_status(g.build_publication(data, son, repo), repo)['pending']
+
+
 def test_push_failure_retains_commit_and_retries_it(setup, monkeypatch):
     data, son, repo, origin = setup
     real = g._git
