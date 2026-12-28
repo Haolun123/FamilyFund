@@ -1,6 +1,7 @@
 .venv/
 .claude/
 .git/
+.local/
 __pycache__/
 tests/
 output/

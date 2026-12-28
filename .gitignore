@@ -34,6 +34,7 @@ output/
 .DS_Store
 
 # Environment (machine-specific paths)
+.local/
 .env
 familyfund.env
 tenth_man_config.json

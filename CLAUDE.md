@@ -224,6 +224,12 @@ docker exec familyfund grep -n "关键词" /app/dashboard/app.py
 
 ---
 
+## Dashboard发布约定（2026-12-28）
+
+Weekly Update保存后不会自动push。侧边栏「GitHub发布」从两只基金各自已保存CSV离线生成最新快照、总览、持仓、周报及每日清单，再在容器内提交允许路径并push知识库；日期无需一致，同日修改按来源摘要识别。人工笔记放在保留区，原始CSV／PDF／研报和其他vault目录不随按钮提交。手工研报更新仍由agent单独提交其相关文件。
+
+首次运行 `python3 scripts/setup_github_publish.py --write` 后 `docker compose up -d --build`。通过Mac Docker Desktop SSH agent沿用宿主机身份，私钥留在宿主机；Git作者只存知识库本地配置，可信主机文件位于被忽略的 `.local/`。不添加后台Git发布任务，不强推、不自动解冲突；推送失败保留提交可重试。详见 `docs/DESIGN_GITHUB_PUBLISH.md`。
+
 ## 文档维护约定
 
 实现新功能后必须同步更新以下文档，不能只改代码：

@@ -9,6 +9,7 @@ services:
     environment:
       - FAMILYFUND_SON_DATA=/app/data/son
       - OBSIDIAN_VAULT_PATH=/obsidian_vault
+      - SSH_AUTH_SOCK=/run/host-services/ssh-auth.sock
     volumes:
       - ${FAMILYFUND_DATA:-./data}:/app/data
       - ${FAMILYFUND_SON_DATA:-./data/son}:/app/data/son
@@ -17,4 +18,12 @@ services:
       - ./mcp_server.py:/app/mcp_server.py
       - ./tests:/app/tests
       - "${HOME}/Library/Mobile Documents/iCloud~md~obsidian/Documents/vault:/obsidian_vault"
+      - type: bind
+        source: /run/host-services/ssh-auth.sock
+        target: /run/host-services/ssh-auth.sock
+        read_only: true
+      - type: bind
+        source: ${FAMILYFUND_GITHUB_KNOWN_HOSTS:-./.local/github_known_hosts}
+        target: /etc/ssh/ssh_known_hosts
+        read_only: true
     restart: unless-stopped

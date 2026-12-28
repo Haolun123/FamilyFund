@@ -34,12 +34,12 @@ def _fmt(val: float, prefix='¥') -> str:
     return f'{prefix}{val:,.0f}'
 
 
-def generate_weekly_report(
+def render_weekly_report(
     data_dir: str,
     this_week: str,
     last_week: str | None = None,
 ) -> str:
-    """生成周报 Markdown 并写入 weekly_reports/，返回写入路径。
+    """从已保存数据生成周报正文，不写文件或拉取报价。
 
     Args:
         data_dir:  $FAMILYFUND_DATA 路径
@@ -47,7 +47,7 @@ def generate_weekly_report(
         last_week: 上周快照日期（None 则自动取倒数第二个日期）
 
     Returns:
-        写入的文件路径
+        Markdown正文
     """
     from nav_engine import load_portfolio, compute_fund_nav
 
@@ -268,8 +268,12 @@ def generate_weekly_report(
             lines += [f'| {label} | {pct:.1f}% | {pct_l:.1f}% | {pct-pct_l:+.1f}% |']
     lines += ['']
 
-    # 写入文件
-    report = '\n'.join(lines)
+    return '\n'.join(lines)
+
+
+def generate_weekly_report(data_dir: str, this_week: str, last_week: str | None = None) -> str:
+    """保存周报；正文与只读发布预览使用同一计算逻辑。"""
+    report = render_weekly_report(data_dir, this_week, last_week)
     out_dir = os.path.join(data_dir, 'weekly_reports')
     os.makedirs(out_dir, exist_ok=True)
     out_path = os.path.join(out_dir, f'{this_week}.md')

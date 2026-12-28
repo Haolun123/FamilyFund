@@ -1,6 +1,6 @@
 # FamilyFund 功能改进清单
 
-> **最后更新**：2026-12-25
+> **最后更新**：2026-12-28
 >
 > 本文件只做状态跟踪和优先级排序。详细设计见各 `DESIGN_XXX.md` 文件。
 
@@ -10,6 +10,7 @@
 
 | 功能 | 实现位置 |
 |------|---------|
+| 侧边栏GitHub发布：两只基金各自日期、同日内容识别、离线生成周报／快照／每日清单、显式提交和失败重试；Docker沿用Mac SSH agent，保留人工笔记及其他目录 | src/github_publish.py、scripts/setup_github_publish.py及Dashboard；容器64项相关测试＋宿主机2项配置测试通过，真实12-25快照已发布，见DESIGN_GITHUB_PUBLISH.md |
 | 研报来源跨Harness归档约定：PDF留iCloud FamilyFund，Obsidian/GitHub/GCP同步主稿与可追溯底稿，兼容现有目录名 | CLAUDE.md、AGENTS.md；见DESIGN_RESEARCH_LIBRARY.md归档规则；全局与vault入口同步 |
 | 每日市场推送加入红利低波及持仓个股估值、现行条件和研报价格情景；私有知识库Git副本、日期/SHA、回退与UTF-8分页 | push_manifest.py、daily_positions.py、daily_push.py；见DESIGN_DAILY_HOLDINGS_PUSH.md |
 | 按用户要求停用GCP的FlightRMS服务、自启及航空周／月报；保留市场温度计工作日08:30任务及所有航空历史数据 | 见DESIGN_CLOUD_WORKLOAD_MIGRATION.md第十四节；实机确认inactive／disabled、航空进程0、市场任务原文未变，原配置已备份 |

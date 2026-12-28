@@ -68,6 +68,15 @@ def data_dir(tmp_path):
 
 class TestGenerateWeeklyReport:
 
+    def test_read_only_render_matches_saved_report_without_initial_write(self, data_dir):
+        from weekly_report import render_weekly_report, generate_weekly_report
+        before = open(os.path.join(data_dir, 'portfolio.csv'), 'rb').read()
+        content = render_weekly_report(data_dir, '2026-08-14')
+        assert not os.path.exists(os.path.join(data_dir, 'weekly_reports'))
+        output = generate_weekly_report(data_dir, '2026-08-14')
+        assert open(output, encoding='utf-8').read() == content
+        assert open(os.path.join(data_dir, 'portfolio.csv'), 'rb').read() == before
+
     def test_file_created(self, data_dir):
         from weekly_report import generate_weekly_report
         path = generate_weekly_report(data_dir, '2026-08-14', '2026-08-07')

@@ -1,0 +1,57 @@
+# Dashboard GitHub 发布
+
+> 日期：2026-12-28；状态：已实现
+
+## 使用目标
+
+保存主基金或儿子基金的 Weekly Update 后，在同一个 Dashboard 的侧边栏查看日期与发布状态，点击一次「📤 发布到GitHub」。容器直接对挂载的私有知识库执行 Git；GCP 下一次同步知识库时采用新版每日持仓清单。保存快照仍然只保存本地数据，发布由按钮明确触发。
+
+## 数据与状态
+
+`src/github_publish.py` 从各账户已保存的 portfolio.csv 生成 PublicationPlan。主基金和儿子基金分别使用自己的最新日期，允许日期不同；儿子基金没有账本时展示无数据，主基金缺失或账户数据无效时停止发布。预览和发布均不调用行情 API，也不读取尚未保存的编辑草稿，不修改原始账本。
+
+每次重新生成最新快照、基金总览、持仓说明和周报；主基金同时生成决策一览与最小每日推送清单。周报复用 `weekly_report.render_weekly_report()`，既有 `generate_weekly_report()` 保存接口保持兼容。儿子基金现金计入总资产，排除在持仓盈亏表之外。
+
+状态比较待生成文件的完整内容与本地 origin 跟踪记录，展示「已发布／待发布／待核验／无数据」。这是上次已知的 GitHub 版本；浏览页面不会自动 fetch，点击发布才联网核验。快照 frontmatter 的 `source_sha256` 绑定对应账户来源摘要，所以日期相同但 CSV 内容改变仍会成为待发布。相同每日清单保留原 generated_at，避免重复生成造成无意义提交。预览缓存最多20秒，并以来源内容摘要失效。
+
+## 提交范围
+
+仅允许以下明确生成的文件，Git add 和 commit 均显式指定路径：
+
+- `familyfund/_dashboard.md`、`familyfund/_decisions.md`。
+- `familyfund/snapshots/YYYY-MM-DD.md`、`familyfund/weekly_reports/YYYY-MM-DD.md`、`familyfund/holdings/*.md`。
+- `familyfund/son_fund/` 下相应总览、快照、周报和持仓说明。
+- `familyfund/push/daily_monitor.json`。
+
+研报、PDF、原始 CSV、导航和工作目录不会被附带提交。历史文件不删除；持仓说明的人工保留区以及决策一览的人工说明保留。旧决策一览在固定自动生成尾注之后的说明迁入人工区。自动内容区域按已保存账本重新生成，人工笔记应写在标记区域。
+
+## 发布过程与失败处理
+
+1. 点击时重新读取来源并生成计划，取得账户发布锁，确认仓库根目录和正常 origin 跟踪分支。
+2. 若已有其他暂存文件则停止。Fetch 当前分支，远端领先时仅允许 fast-forward；分叉时停止；不强推、不自动解决冲突。已有未推送提交只能包含允许的周更路径。
+3. 复核来源和人工内容摘要。生成文件变更前备份到 `$FAMILYFUND_DATA/backups/github_publish/`，原子替换，保留宿主机文件所有权；同步 iCloud 的本地周报副本。
+4. 显式暂存，验证路径、内容和来源，再以 `commit --only` 提交所列文件，核验提交内容后 push。
+5. 写入 `$FAMILYFUND_DATA/cache/github_publish.json`，记录成功时间、提交 SHA、各账户日期或脱敏错误。
+
+推送失败保留本地提交，下次点击先核验远端，再重试；相同内容不重复 commit。提交前失败只清理本次路径的暂存状态，生成文件和原始账本保留。其他任务的未暂存文件不受影响。来源或人工笔记在发布期间变化则停止并要求刷新，不发布旧预览。
+
+## Docker 与 SSH
+
+Docker 镜像增加 Git 和 OpenSSH client。Mac Docker Desktop 的 `/run/host-services/ssh-auth.sock` 以只读 bind 挂载，容器通过 SSH_AUTH_SOCK 调用宿主机 agent。只挂载已验证的 GitHub 主机公钥文件到 `/etc/ssh/ssh_known_hosts`，启用 BatchMode、连接超时和严格主机验证。私钥留在 Mac，不挂载整个 ~/.ssh，不复制私钥，不在代码或文档写入 Git 身份或连接凭据。
+
+重建验证发现新版Streamlit移除了现有Tab状态保留所需的上下文属性，MCP 2移除了FastMCP入口，因此requirements固定到原容器已验证的Streamlit 1.57.0与MCP 1.27.1。升级这两项须先验证导航及MCP接口，不随发布功能重建而自动升级。
+
+首次在宿主机执行：
+
+```bash
+python3 scripts/setup_github_publish.py --write
+docker compose up -d --build
+```
+
+设置脚本先验证既有 GitHub SSH 身份；agent 为空时尝试将已被接受的现有身份加入 Mac Keychain agent。Git 作者沿用宿主机配置，仅写入知识库本地 `.git/config`。已验证的主机公钥生成在被 Git 忽略的 `.local/github_known_hosts`，可用 FAMILYFUND_GITHUB_KNOWN_HOSTS 指定其他本地文件。此方案针对 Mac Docker Desktop；重启或 agent 锁定后若认证失败，先在宿主机解锁现有身份，再运行设置脚本，不需要另建密钥。
+
+## 验证
+
+仅运行本次相关测试：`test_github_publish.py`、`test_github_publish_sidebar.py`、`test_github_publish_environment.py`、`test_obsidian_sync.py`、`test_weekly_report.py`。使用临时 bare origin 验证实际 Git 提交／推送及重试，用 Streamlit AppTest 验证按钮读取新保存内容和错误反馈；回归覆盖同日修改、日期不同、人工区、Cash 盈亏排除、暂存保护、分叉、来源并发修改及发布锁。部署后核验容器认证、健康检查和真实账本发布回执。
+
+2026-12-28完成验证：容器内发布、侧边栏、Obsidian、周报、每日清单与Tab导航共64项相关测试通过；宿主机SSH配置与挂载契约2项测试通过。Dashboard健康检查、MCP导入与SSE入口、容器GitHub agent认证均通过。真实主基金／儿子基金12-25数据从容器发布为知识库提交 `59e4895`，发布后待更新文件0；原始账户CSV与无关笔记原文未变。最终容器真实发布预览约1.1秒，不含联网push耗时。

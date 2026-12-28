@@ -2,11 +2,13 @@ pandas>=2.0
 matplotlib>=3.7
 pytest>=7.0
 openpyxl>=3.1
-streamlit>=1.30
+# Tab state retention uses the tested ScriptRunContext API.
+streamlit==1.57.0
 plotly>=5.18
 requests>=2.28
 scipy>=1.11
 akshare>=1.12
 yfinance>=0.2
 openai>=1.0
-mcp[cli]>=1.0
+# mcp_server uses the v1 FastMCP API.
+mcp[cli]==1.27.1

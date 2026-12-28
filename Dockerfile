@@ -32,3 +32,9 @@ COPY start.sh /app/start.sh
 RUN chmod +x /app/start.sh
 
 ENTRYPOINT ["/app/start.sh"]
+
+# Git publication runs in this container; private keys stay in the host SSH agent.
+# Keep this layer after the Python dependencies to avoid reinstalling them.
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends git openssh-client && \
+    rm -rf /var/lib/apt/lists/*

@@ -243,6 +243,10 @@ def test_sync_son_fund(tmp_path):
     vault = str(tmp_path / 'vault')
     data_dir = str(tmp_path / 'data')
     os.makedirs(data_dir)
+    from obsidian_sync import PRESERVE_MARKER
+    manual = tmp_path / 'vault/familyfund/son_fund/holdings/US_Growth_Fund.md'
+    manual.parent.mkdir(parents=True)
+    manual.write_text('old generated\n' + PRESERVE_MARKER + '\n儿子基金长期计划保留。\n')
 
     son_nav = _make_nav_df(rows=2)
     son_cost = pd.DataFrame({
@@ -267,4 +271,27 @@ def test_sync_son_fund(tmp_path):
     assert result['ok'] is True
     son_dir = os.path.join(vault, 'familyfund', 'son_fund')
     assert os.path.exists(os.path.join(son_dir, '_dashboard.md'))
-    assert os.path.exists(os.path.join(son_dir, 'snapshots', '2026-09-01.md'))
+    assert os.path.exists(os.path.join(son_dir, 'snapshots', '2026-08-11.md'))
+    assert not os.path.exists(os.path.join(son_dir, 'snapshots', '2026-09-01.md'))
+    text = open(os.path.join(son_dir, '_dashboard.md'), encoding='utf-8').read()
+    assert 'updated: 2026-08-11' in text
+    assert '| 现金 |' not in text
+    assert '儿子基金长期计划保留。' in manual.read_text()
+
+
+def test_decision_manual_notes_survive_repeated_weekly_sync(tmp_path):
+    from obsidian_sync import PRESERVE_MARKER
+    data = tmp_path / 'data'
+    vault = tmp_path / 'vault'
+    data.mkdir()
+    note = vault / 'familyfund/_decisions.md'
+    note.parent.mkdir(parents=True)
+    note.write_text('old generated\n> 点击 holdings/ 下各标的文件查看完整决策与研报链接\n\n## 茅台观察\n保留研究价格，不是交易指令。\n')
+    for _ in range(2):
+        result = sync_to_obsidian('2026-12-25', str(data), _make_nav_df(), _make_allocation_df(),
+                                  _make_cost_basis_df(), None, None, vault_path=str(vault))
+        assert result['ok']
+        text = note.read_text()
+        assert text.count('## 茅台观察') == 1
+        assert text.count(PRESERVE_MARKER) == 1
+        assert '保留研究价格，不是交易指令。' in text

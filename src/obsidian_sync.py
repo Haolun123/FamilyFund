@@ -929,6 +929,17 @@ def _write_holding_file(path: str, auto_content: str) -> None:
     _write_file(path, full_content)
 
 
+def preserve_decision_notes(auto_content: str, existing: str) -> str:
+    """Keep the explicit manual region, including legacy notes below the generated footer."""
+    if PRESERVE_MARKER in existing:
+        manual = existing[existing.index(PRESERVE_MARKER):]
+    else:
+        footer = '> 点击 holdings/ 下各标的文件查看完整决策与研报链接'
+        suffix = existing.partition(footer)[2].strip()
+        manual = PRESERVE_MARKER + ('\n\n' + suffix if suffix else '')
+    return auto_content.rstrip() + '\n\n' + manual.rstrip() + '\n'
+
+
 def _build_holding_file(
     name: str, code: str, asset_class: str,
     cost: float, market_value: float, pnl: float, pnl_pct: float,
@@ -1050,7 +1061,8 @@ updated: {date_str}
         sections.append('| 类别 | 成本 | 市值 | 盈亏 | 盈亏率 |')
         sections.append('|------|------|------|------|--------|')
         cost_col = 'Cost_Basis' if 'Cost_Basis' in son_cost_df.columns else 'Cost'
-        for _, row in son_cost_df[son_cost_df['Market_Value'] > 0].iterrows():
+        for _, row in son_cost_df[(son_cost_df['Market_Value'] > 0)
+                                  & (son_cost_df['Asset_Class'] != 'Cash')].iterrows():
             cls = CLASS_DISPLAY.get(str(row['Asset_Class']), str(row['Asset_Class']))
             c   = float(row[cost_col])
             mv  = float(row['Market_Value'])
@@ -1129,7 +1141,12 @@ def sync_to_obsidian(
         # ── 2. 决策一览（每次覆盖）──────────────────────────────────────────
         decisions = _load_decisions(data_dir)
         dec_content = _build_decisions_file(decisions, cost_basis_df, date_str)
-        _write_file(os.path.join(ff_dir, '_decisions.md'), dec_content)
+        dec_path = os.path.join(ff_dir, '_decisions.md')
+        existing_dec = ''
+        if os.path.exists(dec_path):
+            with open(dec_path, encoding='utf-8') as stream:
+                existing_dec = stream.read()
+        _write_file(dec_path, preserve_decision_notes(dec_content, existing_dec))
         files_written += 1
 
         # ── 3. 用户笔记（只建一次）──────────────────────────────────────────
@@ -1238,7 +1255,8 @@ def sync_to_obsidian(
             son_dir = os.path.join(ff_dir, 'son_fund')
 
             # son dashboard（每次覆盖）
-            son_dash = _build_son_dashboard(date_str, son_nav_df, son_cost_df, son_xirr)
+            son_date = str(son_nav_df.iloc[-1]['Date'])[:10]
+            son_dash = _build_son_dashboard(son_date, son_nav_df, son_cost_df, son_xirr)
             _write_file(os.path.join(son_dir, '_dashboard.md'), son_dash)
             files_written += 1
 
@@ -1249,8 +1267,8 @@ def sync_to_obsidian(
                 if not scr.empty:
                     son_cash = float(scr['Market_Value'].sum())
 
-            son_snap = _build_son_snapshot_frontmatter(date_str, son_nav_df, son_xirr, son_cash)
-            _write_file(os.path.join(son_dir, 'snapshots', f'{date_str}.md'), son_snap)
+            son_snap = _build_son_snapshot_frontmatter(son_date, son_nav_df, son_xirr, son_cash)
+            _write_file(os.path.join(son_dir, 'snapshots', f'{son_date}.md'), son_snap)
             files_written += 1
 
             # son holdings
@@ -1272,8 +1290,8 @@ def sync_to_obsidian(
                     mv  = float(row['Market_Value'])
                     p   = mv - c
                     pp  = (p / c * 100) if c > 0 else 0.0
-                    content = _build_son_holding_file(cls, c, mv, p, pp, date_str)
-                    _write_file(os.path.join(son_hdir, _safe_filename(cls) + '.md'), content)
+                    content = _build_son_holding_file(cls, c, mv, p, pp, son_date)
+                    _write_holding_file(os.path.join(son_hdir, _safe_filename(cls) + '.md'), content)
                     files_written += 1
 
         return {'ok': True, 'vault_dir': ff_dir, 'files_written': files_written, 'error': None}

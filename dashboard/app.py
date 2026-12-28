@@ -134,6 +134,72 @@ st.sidebar.markdown(f"**建仓日期** {_fund_start}")
 st.sidebar.markdown(f"**快照期数** {len(dates)} 期")
 st.sidebar.markdown(f"**数据文件** `{data_name}`")
 
+@st.cache_data(ttl=20, show_spinner=False)
+def _github_publication_preview(data_dir, son_dir, repo, source_version):
+    from github_publish import build_publication
+    return build_publication(data_dir, son_dir, repo)
+
+
+@st.cache_data(ttl=20, show_spinner=False)
+def _github_publication_status(repo, source_version, _plan):
+    from github_publish import publication_status
+    return publication_status(_plan, repo)
+
+
+def render_github_publish_sidebar(csv_path):
+    from github_publish import input_version, publish, read_receipt, PublishError
+    from push_manifest import knowledge_repo
+    with st.sidebar.expander('📤 GitHub发布', expanded=True):
+        if os.path.basename(csv_path) != 'portfolio.csv':
+            st.caption('示例数据不发布到GitHub。')
+            return
+        data_dir = os.path.dirname(csv_path)
+        son_dir = os.environ.get('FAMILYFUND_SON_DATA', os.path.join(data_dir, 'son'))
+        repo = str(knowledge_repo())
+        try:
+            version = input_version(data_dir, son_dir, repo)
+            plan = _github_publication_preview(data_dir, son_dir, repo, version)
+            status = _github_publication_status(repo, version, plan)
+        except Exception as exc:
+            st.error(str(exc) if isinstance(exc, PublishError) else '无法读取已保存数据或知识库，请检查配置。')
+            return
+        labels = {'main': '主基金', 'son': '儿子基金'}
+        states = {'published': '已发布', 'pending': '待发布', 'unknown': '待核验', 'no_data': '无数据'}
+        for key, fund in status['funds'].items():
+            st.markdown('**' + labels[key] + '** ' + (fund['date'] or '—') + ' · ' + states[fund['status']])
+            st.caption('GitHub上次已知快照：' + (fund['published_date'] or '—'))
+        st.caption('日期来自已保存CSV；同日修改按内容识别。点击发布会核验GitHub版本，不重新拉取净值。')
+        if status.get('error'):
+            st.caption(status['error'])
+        if status['pending']:
+            with st.expander('查看待发布文件（' + str(len(status['pending'])) + '）'):
+                for path in status['pending']:
+                    st.text(path)
+        receipt = read_receipt(data_dir)
+        if receipt.get('status') == 'published':
+            stamp = pd.Timestamp(receipt['pushed_at']).tz_convert('Asia/Shanghai').strftime('%m-%d %H:%M')
+            st.caption('上次推送：' + stamp + ' · ' + receipt['commit'][:7])
+        elif receipt.get('error'):
+            st.warning(receipt['error'])
+        if st.button('📤 发布到GitHub', key='github_publish', type='primary'):
+            try:
+                with st.spinner('核对已保存数据并发布到GitHub…'):
+                    # Rebuild at click time; never publish a cached or unsaved draft.
+                    from github_publish import build_publication
+                    fresh = build_publication(data_dir, son_dir, repo)
+                    result = publish(fresh, repo, data_dir)
+                _github_publication_preview.clear()
+                _github_publication_status.clear()
+                st.success('已发布 · ' + result['commit'][:7])
+                st.rerun()
+            except Exception as exc:
+                _github_publication_preview.clear()
+                _github_publication_status.clear()
+                st.error(str(exc) if isinstance(exc, PublishError) else '发布失败，已保存数据保留，请稍后重试。')
+
+
+render_github_publish_sidebar(csv_path)
+
 # ─── Portfolio Tab 控件（在 Tab 内使用，此处预先计算所需变量）───
 
 # 日期范围、类别筛选、基准对比 → 移至 Portfolio Tab 顶部
@@ -2647,7 +2713,7 @@ if tab_update.open:
                 try:
                     from push_manifest import export_manifest
                     _push_export = export_manifest(os.path.dirname(csv_path))
-                    st.info('📋 每日推送清单已更新；随知识库提交到GitHub后，GCP自动采用新版。')
+                    st.info('📋 每日推送清单已更新；在侧边栏点击「发布到GitHub」后，GCP下次同步采用新版。')
                 except Exception:
                     st.warning('持仓已保存；每日推送清单生成失败，GCP继续使用上次发布版本。')
 
