@@ -109,13 +109,14 @@ def validate_portfolio(df):
 # Core NAV Algorithm (reusable at any aggregation level)
 # ============================================================
 
-def _run_nav_calculation(dates, total_values, net_cash_flows):
+def _run_nav_calculation(dates, total_values, net_cash_flows, *, carry_nav_on_empty=False):
     """核心净值核算算法。
 
     Args:
         dates: 日期列表
         total_values: 每期总市值列表
         net_cash_flows: 每期净现金流列表
+        carry_nav_on_empty: 大类清仓后保持净值连续；默认保留原有基金／小类行为
 
     Returns:
         list[dict]: 每期的 NAV 核算快照，含年化收益率和最大回撤
@@ -133,9 +134,18 @@ def _run_nav_calculation(dates, total_values, net_cash_flows):
             cumulative_return = 0.0
         else:
             value_before_cf = tv - ncf
+            if carry_nav_on_empty and abs(current_shares) < 1e-9:
+                current_shares = 0.0
             if current_shares == 0:
-                nav = 1.0
-                cumulative_return = 0.0
+                if carry_nav_on_empty:
+                    # Empty periods keep the closing NAV. New capital receives
+                    # units at that NAV; entry fees/discounts affect its return.
+                    if ncf > 0:
+                        nav *= tv / ncf
+                    cumulative_return = nav - 1.0
+                else:
+                    nav = 1.0
+                    cumulative_return = 0.0
             else:
                 nav = value_before_cf / current_shares
                 cumulative_return = nav - 1.0
@@ -145,6 +155,10 @@ def _run_nav_calculation(dates, total_values, net_cash_flows):
             else:
                 new_shares = 0.0
             current_shares += new_shares
+            if carry_nav_on_empty and tv == 0 and ncf < 0:
+                # Full liquidation closes the virtual units exactly, avoiding
+                # floating-point residue before an empty period or reentry.
+                current_shares = 0.0
 
         # 年化收益率: (1 + cumulative_return)^(365/days) - 1
         days_elapsed = (pd.to_datetime(date) - start_date).days

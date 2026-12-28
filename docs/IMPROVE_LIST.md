@@ -10,6 +10,7 @@
 
 | 功能 | 实现位置 |
 |------|---------|
+| Web与Obsidian主基金／儿子基金增加权益、固收、黄金的大类净值和TWR、含现金占比及累计盈亏；现金只展示余额，清仓再建仓保持历史净值 | src/asset_group_performance.py、nav_engine内部可选参数及共用页面；108项相关测试，见DESIGN_ASSET_GROUP_PERFORMANCE.md |
 | Obsidian主基金／儿子基金看板增加每个标的的记录净值／价格、代码、原始币种和快照日期；按用户约定统一使用各自最新保存日期，去掉未记录／待确认提示 | src/obsidian_sync.py、src/github_publish.py与Weekly Update同步；51项相关测试，见USER_MANUAL.md |
 | 修复GitHub发布快照最大回撤被放大100倍：引擎百分数先转小数比例，再交给既有Markdown导出器；保留净值算法和CSV | src/github_publish.py；40项相关测试，12-25快照已纠正为-3.99并推送，见DESIGN_GITHUB_PUBLISH.md百分数口径 |
 | 净值刷新整轮20秒预算：4线程／同源2任务、查询间隔、429冷却、报价及汇率去重、部分成功与迟到隔离；两只基金展示耗时和失败项 | src/price_fetcher.py、dashboard/app.py；49项相关测试；真实主基金20.01秒部分成功、儿子基金1.93秒全部成功，CSV未变，见DESIGN_PRICE_REFRESH.md |

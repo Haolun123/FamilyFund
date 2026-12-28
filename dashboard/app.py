@@ -200,6 +200,33 @@ def render_github_publish_sidebar(csv_path):
 
 render_github_publish_sidebar(csv_path)
 
+
+def render_asset_groups(frame, key, date_start=None, date_end=None):
+    from asset_group_performance import compute_asset_group_performance, format_asset_group_summary, GROUP_LABELS
+    performance = compute_asset_group_performance(frame)
+    if performance.summary.empty:
+        return
+    st.subheader('大类收益统计')
+    st.caption(f'截至快照 {performance.date}。合并大类市值和资金流后计算份额净值；现金只展示余额和占比。')
+    st.dataframe(format_asset_group_summary(performance), use_container_width=True, hide_index=True)
+    st.caption('本期收益为最近两次快照之间的收益；累计盈亏含已实现部分。')
+    if performance.navs:
+        lines = []
+        for group, nav in performance.navs.items():
+            line = nav.copy()
+            if date_start is not None:
+                line = line[line.Date >= date_start]
+            if date_end is not None:
+                line = line[line.Date <= date_end]
+            line['大类'] = GROUP_LABELS[group]
+            lines.append(line)
+        chart = pd.concat(lines, ignore_index=True)
+        if not chart.empty:
+            fig = px.line(chart, x='Date', y='NAV', color='大类', title='大类净值走势',
+                          labels={'Date': '快照日期', 'NAV': '单位净值'})
+            fig.add_hline(y=1.0, line_dash='dash', line_color='gray', opacity=.4)
+            st.plotly_chart(fig, use_container_width=True, key='asset_group_nav_' + key)
+
 # ─── Portfolio Tab 控件（在 Tab 内使用，此处预先计算所需变量）───
 
 # 日期范围、类别筛选、基准对比 → 移至 Portfolio Tab 顶部
@@ -426,6 +453,7 @@ if tab_dashboard.open:
                                legend=dict(orientation='h', yanchor='bottom', y=-0.3,
                                            xanchor='center', x=0.5))
         st.plotly_chart(fig_fund, use_container_width=True)
+        render_asset_groups(raw_df, 'main', date_start, date_end)
 
         # ─── 基准指标对比表 ───
         if selected_benchmarks and benchmark_data:
@@ -7018,6 +7046,7 @@ if tab_son.open:
             c1.metric("总资产", f"¥{_son_tv:,.0f}")
             c2.metric("单位净值", f"{_son_nav:.4f}")
             c3.metric("累计收益率", f"{_son_ret:+.2f}%")
+            render_asset_groups(son_df, 'son')
 
             # 净值走势
             if len(son_nav_df) > 1:

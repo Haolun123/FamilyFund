@@ -29,6 +29,7 @@ def app(tmp_path,monkeypatch, today=None, select_date=True):
     son=next(n for n in ast.walk(tree) if isinstance(n,ast.With) and any(
         isinstance(item.context_expr,ast.Name) and item.context_expr.id=='tab_son' for item in n.items))
     source='\n'.join(ast.unparse(n) for n in son.body)
+    groups=next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name=='render_asset_groups')
     prelude=f'''import sys, os
 sys.path.insert(0,{str(project/'src')!r})
 import streamlit as st
@@ -37,7 +38,7 @@ import plotly.express as px
 from nav_engine import *
 csv_path={str(tmp_path/'main_portfolio.csv')!r}
 '''
-    at=AppTest.from_string(prelude+source,default_timeout=20).run()
+    at=AppTest.from_string(prelude+ast.unparse(groups)+'\n'+source,default_timeout=20).run()
     assert not at.exception
     if select_date:
         widget(at.date_input,'本次快照日期（请选实际估值日期）').set_value(date(2026,10,30)).run()

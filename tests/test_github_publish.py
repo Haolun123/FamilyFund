@@ -73,6 +73,12 @@ def test_offline_preview_preserves_distinct_dates_notes_and_accounts(setup, monk
     assert 'Stock（600001.SS） | 2.1 | CNY | 2026-12-25' in main_dashboard
     assert 'Fund（021000） | 2.1 | CNY | 2026-12-21' in son_dashboard
     assert '来自已保存快照 2026-12-21' in son_dashboard
+    for dashboard in [main_dashboard, son_dashboard]:
+        assert '## 📊 大类收益统计' in dashboard
+        assert '| ¥210 | 17.4% | 1.0500 | +5.00% | +5.00% | ¥+10 |' in dashboard
+        assert '| 现金 | — | ¥1,000 | 82.6% | — | — | — | — |' in dashboard
+    assert '截至快照 2026-12-25' in main_dashboard
+    assert '截至快照 2026-12-21' in son_dashboard
     assert all(p.read_bytes() == content for p, content in before.items())
     assert not (data / 'weekly_reports').exists()
 

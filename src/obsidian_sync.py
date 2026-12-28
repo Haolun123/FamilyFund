@@ -321,6 +321,25 @@ def _build_class_perf_table(
 
 # ── 持仓明细表 ────────────────────────────────────────────────────────────────
 
+def _build_asset_group_section(raw_df: Optional[pd.DataFrame]) -> str:
+    required = {'Date', 'Asset_Class', 'Total_Value', 'Net_Cash_Flow'}
+    if raw_df is None or raw_df.empty or not required.issubset(raw_df.columns):
+        return ''
+    from asset_group_performance import compute_asset_group_performance, format_asset_group_summary, GROUP_LABELS
+    performance = compute_asset_group_performance(raw_df)
+    table = format_asset_group_summary(performance)
+    columns = list(table.columns)
+    lines = ['## 📊 大类收益统计\n',
+        f'截至快照 {performance.date}；合并大类市值和资金流后计算份额净值，收益率采用TWR。现金只展示余额和占比。\n',
+        '| ' + ' | '.join(columns) + ' |', '| ' + ' | '.join('---' for _ in columns) + ' |']
+    lines.extend('| ' + ' | '.join(str(row[col]) for col in columns) + ' |' for _, row in table.iterrows())
+    lines.append('\n本期收益为最近两次快照之间的收益；累计盈亏含已实现部分。\n')
+    if performance.navs:
+        lines.append('### 大类净值走势\n')
+        lines.append(_build_class_nav_chart({GROUP_LABELS[group]: nav for group, nav in performance.navs.items()}))
+    return '\n'.join(lines) + '\n'
+
+
 def _quote_cell(value) -> str:
     if value is None or pd.isna(value):
         return ''
@@ -708,6 +727,7 @@ updated: {date_str}
 
     # KPI
     sections.append(_build_kpi_section(fund_nav_df, xirr, sharpe, calmar, total_invested))
+    sections.append(_build_asset_group_section(raw_df))
 
     # 净值折线图
     sections.append('## 📈 基金净值走势\n')
@@ -1098,6 +1118,7 @@ updated: {date_str}
     sections.append(_build_nav_line_chart(son_nav_df))
     sections.append('')
 
+    sections.append(_build_asset_group_section(son_raw_df))
     sections.append(_build_price_table(son_raw_df))
     if son_cost_df is not None and not son_cost_df.empty:
         sections.append('## 📦 持仓明细\n')

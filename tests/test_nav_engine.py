@@ -145,14 +145,19 @@ class TestCoreNav:
         # Shares = 100000 + (-5000 / 1.0) = 95000
         assert records[1]['Total_Shares'] == 95000.0
 
-    def test_annualized_return_none_under_one_year(self):
-        """不足一年时，年化收益率应为 None。"""
+    def test_annualized_return_none_under_thirty_days(self):
+        """现行口径不足30天时，年化收益率应为 None。"""
         records = _run_nav_calculation(
-            ['2024-01-01', '2024-06-01'],
+            ['2024-01-01', '2024-01-15'],
             [100000, 110000],
             [100000, 0],
         )
         assert records[1]['Annualized_Return(%)'] is None
+
+    def test_annualized_return_after_thirty_days_keeps_existing_formula(self):
+        records = _run_nav_calculation(
+            ['2024-01-01', '2024-06-01'], [100000, 110000], [100000, 0])
+        assert records[1]['Annualized_Return(%)'] == 25.72
 
     def test_annualized_return_over_one_year(self):
         """超过一年时，年化收益率应有值且计算正确。"""
