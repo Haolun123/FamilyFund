@@ -21,6 +21,7 @@ Weekly Update 保存快照后，将 FamilyFund 数据同步到 Obsidian vault。
 import os
 import json
 import re
+import math
 from typing import Optional, Dict
 
 import pandas as pd
@@ -319,6 +320,56 @@ def _build_class_perf_table(
 
 
 # ── 持仓明细表 ────────────────────────────────────────────────────────────────
+
+def _quote_cell(value) -> str:
+    if value is None or pd.isna(value):
+        return ''
+    return str(value).replace('|', '\\|').replace('\n', ' ').strip()
+
+
+def _build_price_table(raw_df: Optional[pd.DataFrame]) -> str:
+    """Show recorded unit prices from the latest saved snapshot, in their quote currency."""
+    if raw_df is None or raw_df.empty or 'Date' not in raw_df:
+        return ''
+    snapshot_date = raw_df['Date'].max()
+    latest = raw_df[raw_df['Date'] == snapshot_date].copy()
+    if 'Asset_Class' in latest:
+        latest = latest[latest['Asset_Class'] != 'Cash']
+    if 'Total_Value' in latest:
+        latest = latest[pd.to_numeric(latest['Total_Value'], errors='coerce') > 0]
+    if latest.empty:
+        return ''
+    lines = ['## 🏷️ 标的净值／价格\n',
+        f'来自已保存快照 {str(snapshot_date)[:10]}；价格按原始报价币种显示，黄金为人民币／克。\n',
+        '| 标的 | 当前净值／价格 | 币种 | 报价日期 |',
+        '|------|---------------|------|----------|']
+    for _, row in latest.iterrows():
+        name = _quote_cell(row.get('Name', row.get('Asset', '')))
+        code = _quote_cell(row.get('Code', ''))
+        label = f'{name}（{code}）' if name and code else name or code or '—'
+        try:
+            price = float(row['Current_Price'])
+            if not math.isfinite(price) or price <= 0:
+                price = None
+        except (KeyError, TypeError, ValueError):
+            price = None
+        price_text = f'{price:.8f}'.rstrip('0').rstrip('.') if price is not None else '—'
+        currency = _quote_cell(row.get('Currency')) or '—'
+        recorded_date = pd.to_datetime(_quote_cell(row.get('Price_Date'))[:10],
+                                       format='%Y-%m-%d', errors='coerce')
+        quote_date = str(recorded_date.date()) if pd.notna(recorded_date) else '未记录'
+        if pd.notna(recorded_date) and 'Price_Date_Value' in latest:
+            try:
+                binding = float(row['Price_Date_Value'])
+                matches = price is not None and math.isfinite(binding) and math.isclose(price, binding, rel_tol=1e-10)
+            except (TypeError, ValueError):
+                matches = False
+            if not matches:
+                quote_date = '待确认'
+        lines.append(f'| {label} | {price_text} | {currency} | {quote_date} |')
+    lines.append('\n未记录报价日期或日期与当前价格不匹配时，不使用快照日补齐。\n')
+    return '\n'.join(lines)
+
 
 def _build_holdings_table(cost_basis_df: pd.DataFrame) -> str:
     if cost_basis_df is None or cost_basis_df.empty:
@@ -687,6 +738,7 @@ updated: {date_str}
     sections.append(_build_class_perf_table(class_nav_dict, allocation_df, cost_basis_df, raw_df))
 
     # 持仓明细表
+    sections.append(_build_price_table(raw_df))
     sections.append(_build_holdings_table(cost_basis_df))
 
     # 风险集中度
@@ -1028,6 +1080,7 @@ def _build_son_dashboard(
     son_nav_df: pd.DataFrame,
     son_cost_df: Optional[pd.DataFrame],
     son_xirr: Optional[float],
+    son_raw_df: Optional[pd.DataFrame] = None,
 ) -> str:
     latest = son_nav_df.iloc[-1]
     nav    = float(latest['NAV'])
@@ -1056,6 +1109,7 @@ updated: {date_str}
     sections.append(_build_nav_line_chart(son_nav_df))
     sections.append('')
 
+    sections.append(_build_price_table(son_raw_df))
     if son_cost_df is not None and not son_cost_df.empty:
         sections.append('## 📦 持仓明细\n')
         sections.append('| 类别 | 成本 | 市值 | 盈亏 | 盈亏率 |')
@@ -1103,6 +1157,7 @@ def sync_to_obsidian(
     son_cost_df: Optional[pd.DataFrame] = None,
     son_xirr: Optional[float] = None,
     vault_path: Optional[str] = None,
+    son_raw_df: Optional[pd.DataFrame] = None,
 ) -> dict:
     """将 FamilyFund 数据同步到 Obsidian vault。"""
     if vault_path is None:
@@ -1256,7 +1311,7 @@ def sync_to_obsidian(
 
             # son dashboard（每次覆盖）
             son_date = str(son_nav_df.iloc[-1]['Date'])[:10]
-            son_dash = _build_son_dashboard(son_date, son_nav_df, son_cost_df, son_xirr)
+            son_dash = _build_son_dashboard(son_date, son_nav_df, son_cost_df, son_xirr, son_raw_df)
             _write_file(os.path.join(son_dir, '_dashboard.md'), son_dash)
             files_written += 1
 

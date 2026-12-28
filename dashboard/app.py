@@ -2764,7 +2764,7 @@ if tab_update.open:
                         _sync_mdd = float(((_navs - _peak) / _peak).min())
 
                     # 儿子基金（可选）
-                    _son_nav_s = _son_cost_s = _son_xirr_s = None
+                    _son_df = _son_nav_s = _son_cost_s = _son_xirr_s = None
                     _son_csv = os.path.join(
                         os.environ.get('FAMILYFUND_SON_DATA',
                                        os.path.join(os.path.dirname(csv_path), 'son')),
@@ -2773,7 +2773,7 @@ if tab_update.open:
                     if os.path.exists(_son_csv):
                         try:
                             from nav_engine import compute_fund_nav as _cfn
-                            _son_df = pd.read_csv(_son_csv)
+                            _son_df = load_portfolio(_son_csv)
                             _son_nav_s = _cfn(_son_df)
                             _son_cost_s = compute_cost_basis(_son_df)
                             _son_xirr_s = compute_xirr(_son_df)
@@ -2814,6 +2814,7 @@ if tab_update.open:
                         son_nav_df=_son_nav_s,
                         son_cost_df=_son_cost_s,
                         son_xirr=_son_xirr_s,
+                        son_raw_df=_son_df,
                     )
                     if _obs_result['ok']:
                         st.info(f"📱 Obsidian 已同步：{_obs_result['files_written']} 个文件")

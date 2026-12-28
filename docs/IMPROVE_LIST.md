@@ -10,6 +10,7 @@
 
 | 功能 | 实现位置 |
 |------|---------|
+| Obsidian主基金／儿子基金看板增加每个标的的记录净值／价格、代码、原始币种和报价日期；缺失日期不猜测，价格绑定不符显示待确认 | src/obsidian_sync.py、src/github_publish.py与Weekly Update同步；51项相关测试，见USER_MANUAL.md |
 | 修复GitHub发布快照最大回撤被放大100倍：引擎百分数先转小数比例，再交给既有Markdown导出器；保留净值算法和CSV | src/github_publish.py；40项相关测试，12-25快照已纠正为-3.99并推送，见DESIGN_GITHUB_PUBLISH.md百分数口径 |
 | 净值刷新整轮20秒预算：4线程／同源2任务、查询间隔、429冷却、报价及汇率去重、部分成功与迟到隔离；两只基金展示耗时和失败项 | src/price_fetcher.py、dashboard/app.py；49项相关测试；真实主基金20.01秒部分成功、儿子基金1.93秒全部成功，CSV未变，见DESIGN_PRICE_REFRESH.md |
 | 侧边栏GitHub发布：两只基金各自日期、同日内容识别、离线生成周报／快照／每日清单、显式提交和失败重试；Docker沿用Mac SSH agent，保留人工笔记及其他目录 | src/github_publish.py、scripts/setup_github_publish.py及Dashboard；容器64项相关测试＋宿主机2项配置测试通过，真实12-25快照已发布，见DESIGN_GITHUB_PUBLISH.md |

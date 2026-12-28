@@ -162,7 +162,7 @@ def build_publication(data_dir, son_dir, repo):
                     path = 'holdings/' + _safe_filename(name) + '.md'
                     add(path, content.rstrip() + '\n\n' + _read_preserved_content(str(repo / prefix / path)).rstrip() + '\n')
             else:
-                add('_dashboard.md', _build_son_dashboard(latest, nav, cost, xirr))
+                add('_dashboard.md', _build_son_dashboard(latest, nav, cost, xirr, df))
                 add('snapshots/' + latest + '.md', _snapshot_evidence(
                     _build_son_snapshot_frontmatter(latest, nav, xirr, cash), digest))
                 pl = cost[(cost.Asset_Class != 'Cash') & (cost.Market_Value > 0)]

@@ -256,6 +256,9 @@ def test_sync_son_fund(tmp_path):
         'Cost': [60_000, 5_000],
         'Market_Value': [65_000, 5_000],
     })
+    son_raw = pd.DataFrame([dict(Date='2026-08-11', Name='南方纳指100', Code='021000',
+        Asset_Class='US_Growth_Fund', Current_Price=2.1137, Currency='CNY',
+        Price_Date='2026-08-10', Price_Date_Value=2.1137, Total_Value=65_000)])
 
     result = sync_to_obsidian(
         date_str='2026-09-01',
@@ -265,6 +268,7 @@ def test_sync_son_fund(tmp_path):
         cost_basis_df=_make_cost_basis_df(),
         xirr=None, max_drawdown=None,
         son_nav_df=son_nav, son_cost_df=son_cost, son_xirr=0.05,
+        son_raw_df=son_raw,
         vault_path=vault,
     )
 
@@ -275,6 +279,7 @@ def test_sync_son_fund(tmp_path):
     assert not os.path.exists(os.path.join(son_dir, 'snapshots', '2026-09-01.md'))
     text = open(os.path.join(son_dir, '_dashboard.md'), encoding='utf-8').read()
     assert 'updated: 2026-08-11' in text
+    assert '南方纳指100（021000） | 2.1137 | CNY | 2026-08-10' in text
     assert '| 现金 |' not in text
     assert '儿子基金长期计划保留。' in manual.read_text()
 
@@ -295,3 +300,49 @@ def test_decision_manual_notes_survive_repeated_weekly_sync(tmp_path):
         assert text.count('## 茅台观察') == 1
         assert text.count(PRESERVE_MARKER) == 1
         assert '保留研究价格，不是交易指令。' in text
+
+
+def test_price_table_uses_latest_recorded_prices_currency_and_bound_dates():
+    from obsidian_sync import _build_price_table
+    frame = pd.DataFrame([
+        dict(Date='2026-12-18', Name='南方纳指', Code='021000', Asset_Class='US_Growth_Fund',
+             Currency='CNY', Current_Price=9., Total_Value=900., Price_Date='2026-12-17', Price_Date_Value=9.),
+        dict(Date='2026-12-25', Name='南方纳指', Code='021000', Asset_Class='US_Growth_Fund',
+             Currency='CNY', Current_Price=2.1137, Total_Value=211.37, Price_Date='2026-12-24', Price_Date_Value=2.1137),
+        dict(Date='2026-12-25', Name='腾讯', Code='HK0700', Asset_Class='Individual_Stock',
+             Currency='HKD', Current_Price=390., Total_Value=34200., Price_Date='2026-12-25', Price_Date_Value=390.),
+        dict(Date='2026-12-25', Name='SAP', Code='SAP.DE', Asset_Class='Company_Stock',
+             Currency='EUR', Current_Price=170., Total_Value=1300., Price_Date='2026-12-25', Price_Date_Value=170.),
+        dict(Date='2026-12-25', Name='银行理财', Code='SY040201', Asset_Class='Fixed_Income',
+             Currency='CNY', Current_Price=1.047329, Total_Value=100000.),
+        dict(Date='2026-12-25', Name='黄金', Code='GOLD', Asset_Class='Gold',
+             Currency='CNY', Current_Price=889.48, Total_Value=88948., Price_Date='2026-12-24', Price_Date_Value=888.48),
+        dict(Date='2026-12-25', Name='现金', Code='CASH', Asset_Class='Cash', Current_Price=1., Total_Value=20000.),
+        dict(Date='2026-12-25', Name='已清仓', Code='002277', Asset_Class='Individual_Stock', Current_Price=5.53, Total_Value=0.)])
+    before = frame.copy(deep=True)
+    text = _build_price_table(frame)
+    assert '南方纳指（021000） | 2.1137 | CNY | 2026-12-24' in text
+    assert '腾讯（HK0700） | 390 | HKD | 2026-12-25' in text
+    assert 'SAP（SAP.DE） | 170 | EUR | 2026-12-25' in text
+    assert '银行理财（SY040201） | 1.047329 | CNY | 未记录' in text
+    assert '黄金（GOLD） | 889.48 | CNY | 待确认' in text
+    assert '现金（CASH）' not in text and '已清仓（002277）' not in text
+    assert '2026-12-17' not in text
+    pd.testing.assert_frame_equal(frame, before)
+
+
+@pytest.mark.parametrize('recorded_date', [None, '', float('nan'), 'not-a-date', 0])
+def test_price_table_never_invents_missing_quote_dates(recorded_date):
+    from obsidian_sync import _build_price_table
+    frame = pd.DataFrame([dict(Date='2026-12-25', Code='021000', Name='南方纳指',
+        Current_Price=2.1137, Currency='CNY', Price_Date=recorded_date)])
+    text = _build_price_table(frame)
+    assert '| 2.1137 | CNY | 未记录 |' in text
+
+
+def test_price_table_handles_missing_prices_and_escapes_asset_names():
+    from obsidian_sync import _build_price_table
+    frame = pd.DataFrame([dict(Date='2026-12-25', Name='A|B\nC', Code='000001',
+        Current_Price=float('inf'), Currency=None, Price_Date=None)])
+    text = _build_price_table(frame)
+    assert 'A\\|B C（000001） | — | — | 未记录' in text
