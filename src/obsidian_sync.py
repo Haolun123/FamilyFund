@@ -341,7 +341,7 @@ def _build_price_table(raw_df: Optional[pd.DataFrame]) -> str:
         return ''
     lines = ['## 🏷️ 标的净值／价格\n',
         f'来自已保存快照 {str(snapshot_date)[:10]}；价格按原始报价币种显示，黄金为人民币／克。\n',
-        '| 标的 | 当前净值／价格 | 币种 | 报价日期 |',
+        '| 标的 | 当前净值／价格 | 币种 | 快照日期 |',
         '|------|---------------|------|----------|']
     for _, row in latest.iterrows():
         name = _quote_cell(row.get('Name', row.get('Asset', '')))
@@ -355,19 +355,8 @@ def _build_price_table(raw_df: Optional[pd.DataFrame]) -> str:
             price = None
         price_text = f'{price:.8f}'.rstrip('0').rstrip('.') if price is not None else '—'
         currency = _quote_cell(row.get('Currency')) or '—'
-        recorded_date = pd.to_datetime(_quote_cell(row.get('Price_Date'))[:10],
-                                       format='%Y-%m-%d', errors='coerce')
-        quote_date = str(recorded_date.date()) if pd.notna(recorded_date) else '未记录'
-        if pd.notna(recorded_date) and 'Price_Date_Value' in latest:
-            try:
-                binding = float(row['Price_Date_Value'])
-                matches = price is not None and math.isfinite(binding) and math.isclose(price, binding, rel_tol=1e-10)
-            except (TypeError, ValueError):
-                matches = False
-            if not matches:
-                quote_date = '待确认'
-        lines.append(f'| {label} | {price_text} | {currency} | {quote_date} |')
-    lines.append('\n未记录报价日期或日期与当前价格不匹配时，不使用快照日补齐。\n')
+        lines.append(f'| {label} | {price_text} | {currency} | {str(snapshot_date)[:10]} |')
+    lines.append('')
     return '\n'.join(lines)
 
 

@@ -279,7 +279,7 @@ def test_sync_son_fund(tmp_path):
     assert not os.path.exists(os.path.join(son_dir, 'snapshots', '2026-09-01.md'))
     text = open(os.path.join(son_dir, '_dashboard.md'), encoding='utf-8').read()
     assert 'updated: 2026-08-11' in text
-    assert '南方纳指100（021000） | 2.1137 | CNY | 2026-08-10' in text
+    assert '南方纳指100（021000） | 2.1137 | CNY | 2026-08-11' in text
     assert '| 现金 |' not in text
     assert '儿子基金长期计划保留。' in manual.read_text()
 
@@ -302,7 +302,7 @@ def test_decision_manual_notes_survive_repeated_weekly_sync(tmp_path):
         assert '保留研究价格，不是交易指令。' in text
 
 
-def test_price_table_uses_latest_recorded_prices_currency_and_bound_dates():
+def test_price_table_uses_latest_recorded_prices_currency_and_snapshot_date():
     from obsidian_sync import _build_price_table
     frame = pd.DataFrame([
         dict(Date='2026-12-18', Name='南方纳指', Code='021000', Asset_Class='US_Growth_Fund',
@@ -321,23 +321,26 @@ def test_price_table_uses_latest_recorded_prices_currency_and_bound_dates():
         dict(Date='2026-12-25', Name='已清仓', Code='002277', Asset_Class='Individual_Stock', Current_Price=5.53, Total_Value=0.)])
     before = frame.copy(deep=True)
     text = _build_price_table(frame)
-    assert '南方纳指（021000） | 2.1137 | CNY | 2026-12-24' in text
+    assert '南方纳指（021000） | 2.1137 | CNY | 2026-12-25' in text
     assert '腾讯（HK0700） | 390 | HKD | 2026-12-25' in text
     assert 'SAP（SAP.DE） | 170 | EUR | 2026-12-25' in text
-    assert '银行理财（SY040201） | 1.047329 | CNY | 未记录' in text
-    assert '黄金（GOLD） | 889.48 | CNY | 待确认' in text
+    assert '银行理财（SY040201） | 1.047329 | CNY | 2026-12-25' in text
+    assert '黄金（GOLD） | 889.48 | CNY | 2026-12-25' in text
+    assert '未记录' not in text and '待确认' not in text
+    assert '| 快照日期 |' in text
     assert '现金（CASH）' not in text and '已清仓（002277）' not in text
     assert '2026-12-17' not in text
     pd.testing.assert_frame_equal(frame, before)
 
 
 @pytest.mark.parametrize('recorded_date', [None, '', float('nan'), 'not-a-date', 0])
-def test_price_table_never_invents_missing_quote_dates(recorded_date):
+def test_price_table_uses_snapshot_date_when_provider_date_is_missing(recorded_date):
     from obsidian_sync import _build_price_table
     frame = pd.DataFrame([dict(Date='2026-12-25', Code='021000', Name='南方纳指',
         Current_Price=2.1137, Currency='CNY', Price_Date=recorded_date)])
     text = _build_price_table(frame)
-    assert '| 2.1137 | CNY | 未记录 |' in text
+    assert '| 2.1137 | CNY | 2026-12-25 |' in text
+    assert '未记录' not in text and '待确认' not in text
 
 
 def test_price_table_handles_missing_prices_and_escapes_asset_names():
@@ -345,4 +348,4 @@ def test_price_table_handles_missing_prices_and_escapes_asset_names():
     frame = pd.DataFrame([dict(Date='2026-12-25', Name='A|B\nC', Code='000001',
         Current_Price=float('inf'), Currency=None, Price_Date=None)])
     text = _build_price_table(frame)
-    assert 'A\\|B C（000001） | — | — | 未记录' in text
+    assert 'A\\|B C（000001） | — | — | 2026-12-25' in text

@@ -70,8 +70,8 @@ def test_offline_preview_preserves_distinct_dates_notes_and_accounts(setup, monk
     assert '| Cash |' not in plan.files['familyfund/son_fund/_dashboard.md'].decode()
     main_dashboard = plan.files['familyfund/_dashboard.md'].decode()
     son_dashboard = plan.files['familyfund/son_fund/_dashboard.md'].decode()
-    assert 'Stock（600001.SS） | 2.1 | CNY | 未记录' in main_dashboard
-    assert 'Fund（021000） | 2.1 | CNY | 未记录' in son_dashboard
+    assert 'Stock（600001.SS） | 2.1 | CNY | 2026-12-25' in main_dashboard
+    assert 'Fund（021000） | 2.1 | CNY | 2026-12-21' in son_dashboard
     assert '来自已保存快照 2026-12-21' in son_dashboard
     assert all(p.read_bytes() == content for p, content in before.items())
     assert not (data / 'weekly_reports').exists()
