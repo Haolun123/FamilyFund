@@ -19,6 +19,13 @@ Before evaluating an existing holding, its next purchase tranche, an exit, or a 
 
 If these sources disagree, describe the concrete discrepancy and the parts already verified. Continue research that does not depend on resolving it. Do not fabricate trades, repair records silently or ask the user to repeat information already available in the account.
 
+## ESPP cost and salary reconciliation
+
+- Inspect the actual Own SAP input formula before interpreting CNY, Cost_CNY or Discount_Ratio. The current formula uses Purchase cost = P × (1 − t), Match cost = M × t, and ESPP capital = their sum; t is the entered tax rate. These ratios are tax adjustments, not stock price discounts.
+- Cost_CNY is the model's foregone net cash, including its assumed matching-tax burden, rather than the gross payroll deduction. Do not apply the marginal tax rate to it again. Reconcile dated source activities with the saved Company_Stock NCF, allowing verified delayed updates and same-period RSU entries.
+- Separate acquisition-time tax savings and net matching benefits from later market-price, FX and dividend returns. Salary and investment totals must share the same period and count the plan benefit once. A generated CSV and matching NCF verify bookkeeping consistency, not the actual payroll tax-withholding path or legal sale-tax basis.
+- Preserve current data and investment rules during a terminology correction. Check actual payroll evidence before changing assumptions about where matching taxes are paid.
+
 ## Keep research revisions and agreed execution rules distinct
 
 - Do not recommend executing a tranche already completed. An elapsed report date never makes an old recommendation a new order.
