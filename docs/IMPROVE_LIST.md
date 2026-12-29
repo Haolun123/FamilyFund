@@ -1,6 +1,6 @@
 # FamilyFund 功能改进清单
 
-> **最后更新**：2026-12-28
+> **最后更新**：2026-12-29
 >
 > 本文件只做状态跟踪和优先级排序。详细设计见各 `DESIGN_XXX.md` 文件。
 
@@ -81,6 +81,7 @@
 
 | # | 功能 | 设计文档 | 前置条件 |
 |---|------|---------|---------|
+| 14 | **SAP内部卖出误计基金外部取款**：无费内部调仓复现NAV从1变1.25；区分真实归属与内部买卖，复核NAV／XIRR及相关导出 | [复现与修复边界](TODO_SAP_SALE_FUND_NAV.md) | 当前无SAP卖出流水；实际减持前修复并补回归，同周归属／买卖不能仅按NCF正负区分 |
 | 13 | **SAP历史估值回填**：优先验证GuruFocus德国SAP（XTER:SAP）的5年日频PE TTM、PB、PS序列及API权限；统一报价／财报口径后计算分位，保留自建样本作为兜底 | [每日持仓推送设计](DESIGN_DAILY_HOLDINGS_PUSH.md)；[GuruFocus历史指标API](https://www.gurufocus.com/data-api/stocks/indicator-history) | 尚未取得完整序列及验证调用权限；纽约ADR与德国普通股分开，不把相对中位数折价或行业排名当历史分位 |
 | 1 | ~~**鲨鱼记账解析 + 季度现金流分析**~~ | ✅ 完成，见 `src/cashflow_engine.py` + Quarterly Tab | — |
 | 2 | **F5 商品价格抓取**(Brent + 黄金 + 铜 + WTI + 铁矿石)| `DESIGN_PORTFOLIO_ARCHITECTURE.md` F5 节 | 中海油接近建仓窗口(Brent < 60 + PB < 1.0)时再做,当前不需要 |
