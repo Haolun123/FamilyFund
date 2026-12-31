@@ -17,6 +17,7 @@ from obsidian_sync import (
     _parse_target_num,
     _build_snapshot_frontmatter,
     _fmt_yaml_str,
+    _build_asset_group_section,
 )
 
 
@@ -50,6 +51,30 @@ def _make_cost_basis_df():
 
 
 # ── 工具函数测试 ──────────────────────────────────────────────────────────────
+
+def test_asset_group_markdown_puts_amounts_last_without_mismatching_values():
+    from asset_group_performance import compute_asset_group_performance, format_asset_group_summary
+    raw = pd.DataFrame([
+        {'Date': day, 'Asset_Class': category, 'Total_Value': value, 'Net_Cash_Flow': flow}
+        for day, values in [('2026-12-18', [100, 200, 50, 50]),
+                            ('2026-12-25', [120, 204, 55, 40])]
+        for category, value, flow in zip(
+            ['Individual_Stock', 'Fixed_Income', 'Gold', 'Cash'], values,
+            values if day == '2026-12-18' else [0, 0, 0, -10])
+    ])
+    section = _build_asset_group_section(raw)
+    lines = [line for line in section.splitlines() if line.startswith('|')]
+    columns = [cell.strip() for cell in lines[0].strip('|').split('|')]
+    assert columns == ['大类', '起始日期', '占比', '净值', '累计收益率(TWR)',
+                       '本期收益率(TWR)', '市值', '累计盈亏']
+    expected = format_asset_group_summary(compute_asset_group_performance(raw))
+    records = [dict(zip(columns, [cell.strip() for cell in line.strip('|').split('|')]))
+               for line in lines[2:]]
+    assert records == expected.to_dict(orient='records')
+    # The shared formatter's Web column order remains unchanged.
+    assert list(expected.columns) == ['大类', '起始日期', '市值', '占比', '净值',
+                                      '累计收益率(TWR)', '本期收益率(TWR)', '累计盈亏']
+
 
 def test_safe_filename_removes_special_chars():
     assert _safe_filename('腾讯控股（00700.HK）') == '腾讯控股（00700.HK）'

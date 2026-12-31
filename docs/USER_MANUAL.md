@@ -98,6 +98,8 @@ Portfolio、Son Fund及对应Obsidian看板增加「大类收益统计」表和�
 
 保存Weekly Update或点击侧边栏GitHub发布后，Obsidian看板自动更新。无需增加数据字段或另填收益率。详见[设计文档](DESIGN_ASSET_GROUP_PERFORMANCE.md)。
 
+Obsidian大类收益表按大类、起始日期、占比、净值、累计收益率、本期收益率、市值、累计盈亏排列；市值和累计盈亏置于最后两列。
+
 ## Obsidian看板的标的净值／价格
 
 主看板familyfund/_dashboard.md和儿子基金看板familyfund/son_fund/_dashboard.md新增「标的净值／价格」表，显示标的名称（代码）、最新保存的单位净值／价格、报价币种和快照日期。按各自账本最新快照更新，不额外联网查询；港股按港币、SAP按欧元，黄金为人民币／克。现金和已清仓标的不列入报价表。

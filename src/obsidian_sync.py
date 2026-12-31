@@ -328,7 +328,8 @@ def _build_asset_group_section(raw_df: Optional[pd.DataFrame]) -> str:
     from asset_group_performance import compute_asset_group_performance, format_asset_group_summary, GROUP_LABELS
     performance = compute_asset_group_performance(raw_df)
     table = format_asset_group_summary(performance)
-    columns = list(table.columns)
+    columns = [column for column in table.columns if column not in ('市值', '累计盈亏')]
+    columns.extend(['市值', '累计盈亏'])
     lines = ['## 📊 大类收益统计\n',
         f'截至快照 {performance.date}；合并大类市值和资金流后计算份额净值，收益率采用TWR。现金只展示余额和占比。\n',
         '| ' + ' | '.join(columns) + ' |', '| ' + ' | '.join('---' for _ in columns) + ' |']

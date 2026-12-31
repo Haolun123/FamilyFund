@@ -30,6 +30,10 @@ src/asset_group_performance.py将同一大类所有持仓的人民币市值与NC
 
 ## 页面与同步
 
+2026-12-31调整：Obsidian大类收益表的列顺序为大类、起始日期、占比、净值、累计收益率(TWR)、本期收益率(TWR)、市值、累计盈亏。金额两列放到末尾，单元格数值和走势图保持；Web表格原列顺序保留。Weekly Update同步和GitHub发布共用此Markdown顺序。
+
+本次Obsidian导出和GitHub发布45项相关测试通过；回归核对新表头、每列与对应数值、现金行及两只基金发布链路。
+
 Web的共用render_asset_groups()在Portfolio基金净值图后和Son Fund总览中展示统计。Portfolio日期筛选只影响大类折线图，表格始终取最新完整历史，沿用既有筛选约定。
 
 Obsidian共用_build_asset_group_section()，在主看板和儿子基金看板嵌入同一统计表及Charts净值数据。Weekly Update保存同步和侧边栏GitHub发布均自动生成；仍只按保存快照日期展示，不添加报价日期校验。
