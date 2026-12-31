@@ -209,7 +209,7 @@ def render_asset_groups(frame, key, date_start=None, date_end=None):
     st.subheader('大类收益统计')
     st.caption(f'截至快照 {performance.date}。合并大类市值和资金流后计算份额净值；现金只展示余额和占比。')
     st.dataframe(format_asset_group_summary(performance), use_container_width=True, hide_index=True)
-    st.caption('本期收益为最近两次快照之间的收益；累计盈亏含已实现部分。')
+    st.caption('年化折算按各大类起始日至最新快照的累计TWR换算，未满30天显示“—”，不代表未来收益；本期收益为最近两次快照之间的收益，累计盈亏含已实现部分。')
     if performance.navs:
         lines = []
         for group, nav in performance.navs.items():

@@ -69,7 +69,7 @@ def test_new_purchases_do_not_become_profit_and_cash_has_no_return():
     cash = summary(result, 'Cash')
     assert cash.Total_Value == 400
     assert cash['Allocation(%)'] == pytest.approx(400 / 600 * 100)
-    assert all(pd.isna(cash[key]) for key in ['NAV', 'Profit_Loss', 'Cumulative_Return(%)', 'Period_Return(%)'])
+    assert all(pd.isna(cash[key]) for key in ['NAV', 'Profit_Loss', 'Cumulative_Return(%)', 'Annualized_Return(%)', 'Period_Return(%)'])
     assert 'Cash' not in result.navs
     pd.testing.assert_frame_equal(raw, before)
 
@@ -94,6 +94,7 @@ def test_absent_groups_have_no_invented_zero_return():
         row = summary(result, group)
         assert row.Total_Value == 0 and pd.isna(row.NAV)
         assert pd.isna(row['Cumulative_Return(%)'])
+        assert pd.isna(row['Annualized_Return(%)'])
     assert format_asset_group_summary(result).set_index('大类').loc['权益', '累计收益率(TWR)'] == '—'
 
 
@@ -153,6 +154,43 @@ def test_unknown_class_is_included_in_total_instead_of_disappearing():
 def test_empty_account_is_supported():
     result = compute_asset_group_performance(pd.DataFrame())
     assert result.summary.empty and not result.navs and result.date is None
+
+
+def test_annualized_return_excludes_new_money_and_preserves_input():
+    raw = frame([('2025-01-01', 'Fixed_Income', 100, 100),
+                 ('2025-01-01', 'Cash', 200, 200),
+                 ('2026-01-01', 'Fixed_Income', 253, 150),
+                 ('2026-01-01', 'Cash', 50, 0)])
+    before = raw.copy(deep=True)
+    result = compute_asset_group_performance(raw)
+    fixed_income = summary(result, 'Fixed_Income')
+    assert fixed_income['Cumulative_Return(%)'] == 3
+    assert fixed_income['Annualized_Return(%)'] == 3
+    display = format_asset_group_summary(result).set_index('大类')
+    assert display.loc['固收', '年化折算(TWR)'] == '+3.00%'
+    assert display.loc['现金', '年化折算(TWR)'] == '—'
+    assert display.loc['黄金', '年化折算(TWR)'] == '—'
+    pd.testing.assert_frame_equal(raw, before)
+
+
+def test_annualization_uses_the_groups_own_inception_date():
+    raw = frame([('2026-01-01', 'Cash', 100, 100),
+                 ('2026-03-01', 'Fixed_Income', 100, 100),
+                 ('2026-04-01', 'Fixed_Income', 101, 0)])
+    result = compute_asset_group_performance(raw)
+    fixed_income = summary(result, 'Fixed_Income')
+    assert fixed_income.Start_Date == '2026-03-01'
+    assert fixed_income['Cumulative_Return(%)'] == 1
+    assert fixed_income['Annualized_Return(%)'] == pytest.approx(12.43, abs=.01)
+
+
+@pytest.mark.parametrize('days,expected', [(29, '—'), (30, '+12.87%')])
+def test_annualization_keeps_existing_thirty_day_threshold(days, expected):
+    end = (pd.Timestamp('2026-01-01') + pd.Timedelta(days=days)).strftime('%Y-%m-%d')
+    raw = frame([('2026-01-01', 'Fixed_Income', 100, 100),
+                 (end, 'Fixed_Income', 101, 0)])
+    display = format_asset_group_summary(compute_asset_group_performance(raw)).set_index('大类')
+    assert display.loc['固收', '年化折算(TWR)'] == expected
 
 
 @pytest.mark.parametrize('invalid', [float('nan'), float('inf'), float('-inf')])

@@ -10,6 +10,7 @@
 
 | 功能 | 实现位置 |
 |------|---------|
+| Web与Obsidian大类收益表增加年化折算(TWR)，复用原净值引擎及30天门槛，现金／未持有类别留空；保持Obsidian金额两列位于末尾 | src/asset_group_performance.py、obsidian_sync.py；计算、页面、Markdown及GitHub发布回归测试，见DESIGN_ASSET_GROUP_PERFORMANCE.md |
 | Obsidian大类收益表将市值和累计盈亏移到末尾，保留数值与Web表格顺序；Weekly Update和GitHub发布共用 | src/obsidian_sync.py；列顺序与单元格对应关系回归测试，见DESIGN_ASSET_GROUP_PERFORMANCE.md |
 | 恢复Dashboard GitHub发布认证：重新加载宿主机现有SSH身份并重建失效的可信主机文件挂载；设置脚本刷新已有文件保留inode，避免重复运行破坏单文件挂载 | scripts/setup_github_publish.py；文件描述符／inode、首次创建和软链接拒绝回归测试，见DESIGN_GITHUB_PUBLISH.md |
 | 儿子基金取消未来快照日期限制及日期选择器上限，支持节假日前提前按周五做账；保留日期顺序、流水归属和真实报价日期 | src/son_bookkeeping.py、dashboard/app.py；跨年及提前保存回归测试，见DESIGN_SON_BOOKKEEPING.md |

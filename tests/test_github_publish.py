@@ -75,9 +75,9 @@ def test_offline_preview_preserves_distinct_dates_notes_and_accounts(setup, monk
     assert '来自已保存快照 2026-12-21' in son_dashboard
     for dashboard in [main_dashboard, son_dashboard]:
         assert '## 📊 大类收益统计' in dashboard
-        assert '| 大类 | 起始日期 | 占比 | 净值 | 累计收益率(TWR) | 本期收益率(TWR) | 市值 | 累计盈亏 |' in dashboard
-        assert '| 17.4% | 1.0500 | +5.00% | +5.00% | ¥210 | ¥+10 |' in dashboard
-        assert '| 现金 | — | 82.6% | — | — | — | ¥1,000 | — |' in dashboard
+        assert '| 大类 | 起始日期 | 占比 | 净值 | 累计收益率(TWR) | 年化折算(TWR) | 本期收益率(TWR) | 市值 | 累计盈亏 |' in dashboard
+        assert '| 17.4% | 1.0500 | +5.00% | — | +5.00% | ¥210 | ¥+10 |' in dashboard
+        assert '| 现金 | — | 82.6% | — | — | — | — | ¥1,000 | — |' in dashboard
     assert '截至快照 2026-12-25' in main_dashboard
     assert '截至快照 2026-12-21' in son_dashboard
     assert all(p.read_bytes() == content for p, content in before.items())

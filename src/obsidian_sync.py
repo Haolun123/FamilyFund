@@ -334,7 +334,7 @@ def _build_asset_group_section(raw_df: Optional[pd.DataFrame]) -> str:
         f'截至快照 {performance.date}；合并大类市值和资金流后计算份额净值，收益率采用TWR。现金只展示余额和占比。\n',
         '| ' + ' | '.join(columns) + ' |', '| ' + ' | '.join('---' for _ in columns) + ' |']
     lines.extend('| ' + ' | '.join(str(row[col]) for col in columns) + ' |' for _, row in table.iterrows())
-    lines.append('\n本期收益为最近两次快照之间的收益；累计盈亏含已实现部分。\n')
+    lines.append('\n年化折算按各大类起始日至最新快照的累计TWR换算，未满30天显示“—”，不代表未来收益；本期收益为最近两次快照之间的收益，累计盈亏含已实现部分。\n')
     if performance.navs:
         lines.append('### 大类净值走势\n')
         lines.append(_build_class_nav_chart({GROUP_LABELS[group]: nav for group, nav in performance.navs.items()}))

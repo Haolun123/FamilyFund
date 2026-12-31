@@ -66,14 +66,31 @@ def test_asset_group_markdown_puts_amounts_last_without_mismatching_values():
     lines = [line for line in section.splitlines() if line.startswith('|')]
     columns = [cell.strip() for cell in lines[0].strip('|').split('|')]
     assert columns == ['大类', '起始日期', '占比', '净值', '累计收益率(TWR)',
-                       '本期收益率(TWR)', '市值', '累计盈亏']
+                       '年化折算(TWR)', '本期收益率(TWR)', '市值', '累计盈亏']
     expected = format_asset_group_summary(compute_asset_group_performance(raw))
     records = [dict(zip(columns, [cell.strip() for cell in line.strip('|').split('|')]))
                for line in lines[2:]]
     assert records == expected.to_dict(orient='records')
     # The shared formatter's Web column order remains unchanged.
     assert list(expected.columns) == ['大类', '起始日期', '市值', '占比', '净值',
-                                      '累计收益率(TWR)', '本期收益率(TWR)', '累计盈亏']
+                                      '累计收益率(TWR)', '年化折算(TWR)', '本期收益率(TWR)', '累计盈亏']
+
+
+def test_asset_group_markdown_includes_annualization_and_cash_has_no_return():
+    raw = pd.DataFrame([
+        ('2025-01-01', 'Fixed_Income', 100, 100),
+        ('2025-01-01', 'Cash', 200, 200),
+        ('2026-01-01', 'Fixed_Income', 253, 150),
+        ('2026-01-01', 'Cash', 50, 0),
+    ], columns=['Date', 'Asset_Class', 'Total_Value', 'Net_Cash_Flow'])
+    lines = [line for line in _build_asset_group_section(raw).splitlines() if line.startswith('|')]
+    columns = [cell.strip() for cell in lines[0].strip('|').split('|')]
+    records = {row['大类']: row for row in (
+        dict(zip(columns, [cell.strip() for cell in line.strip('|').split('|')]))
+        for line in lines[2:])}
+    assert records['固收']['年化折算(TWR)'] == '+3.00%'
+    assert records['现金']['年化折算(TWR)'] == '—'
+    assert columns[-2:] == ['市值', '累计盈亏']
 
 
 def test_safe_filename_removes_special_chars():
