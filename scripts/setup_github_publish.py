@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import tempfile
 
@@ -18,6 +19,34 @@ def accepted_identity(debug):
             if match and Path(match[1]).expanduser().is_file():
                 return Path(match[1]).expanduser()
     return None
+
+
+def write_trusted_hosts(directory, hosts):
+    """Keep an existing bind-mounted file's inode when refreshing trusted keys."""
+    directory = Path(directory)
+    directory.mkdir(exist_ok=True)
+    destination = directory / 'github_known_hosts'
+    if destination.is_symlink():
+        raise RuntimeError('可信主机文件不能是软链接；没有修改配置。')
+    fd, temporary = tempfile.mkstemp(dir=directory, prefix='.github_hosts_')
+    try:
+        with os.fdopen(fd, 'w') as stream:
+            stream.write(hosts)
+            stream.flush()
+            os.fsync(stream.fileno())
+        if destination.exists():
+            # Atomic replacement can invalidate Docker Desktop's file bind mount.
+            # Preserve owner/mode and inode; a concurrent reader may briefly fail
+            # verification, but strict host verification remains enabled.
+            with open(temporary, 'rb') as source, destination.open('wb') as target:
+                shutil.copyfileobj(source, target)
+                target.flush()
+                os.fsync(target.fileno())
+        else:
+            os.replace(temporary, destination)
+    finally:
+        if os.path.exists(temporary):
+            os.unlink(temporary)
 
 
 def main():
@@ -52,16 +81,7 @@ def main():
                         stdin=subprocess.DEVNULL, env={**os.environ, 'SSH_ASKPASS_REQUIRE': 'never'})
             if added.returncode:
                 raise RuntimeError('现有密钥未能加入agent；请在宿主机解锁后重试。私钥没有被复制。')
-        directory = root / '.local'
-        directory.mkdir(exist_ok=True)
-        fd, temporary = tempfile.mkstemp(dir=directory, prefix='.github_hosts_')
-        try:
-            with os.fdopen(fd, 'w') as stream:
-                stream.write(hosts)
-            os.replace(temporary, directory / 'github_known_hosts')
-        finally:
-            if os.path.exists(temporary):
-                os.unlink(temporary)
+        write_trusted_hosts(root / '.local', hosts)
         for field, value in author.items():
             result = run(['git', 'config', '--local', 'user.' + field, value], cwd=repo)
             if result.returncode:

@@ -88,6 +88,8 @@ docker compose up -d --build
 
 容器通过Docker Desktop的SSH agent沿用宿主机现有GitHub身份，私钥留在Mac。设置脚本只准备可信主机公钥和知识库本地Git作者配置。重启或agent锁定后若认证失败，先在Mac解锁现有身份，再执行设置脚本。推送失败保留本地提交，可再次点击重试；分叉或其他暂存改动先在宿主机处理，系统不会强推。成功后侧边栏显示推送时间与提交SHA。详见[设计文档](DESIGN_GITHUB_PUBLISH.md)。
 
+GitHub发布若在设置脚本执行后仍提示认证失败，可重新运行设置脚本恢复现有身份。若容器的可信主机文件挂载已失效，执行 docker compose up -d --force-recreate familyfund 重建容器挂载，再点击发布；已保存CSV保留。2026-12-31起设置脚本刷新已有可信文件保留inode，避免重复设置让单文件挂载失效。
+
 ## 大类收益统计
 
 Portfolio、Son Fund及对应Obsidian看板增加「大类收益统计」表和净值走势图。权益包含SAP、个股、红利和美股指数基金；固收包含银行理财及债券基金；黄金包含积存金和实物金。现金单列余额和占比。

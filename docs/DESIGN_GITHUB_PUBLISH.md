@@ -64,6 +64,16 @@ docker compose up -d --build
 
 设置脚本先验证既有 GitHub SSH 身份；agent 为空时尝试将已被接受的现有身份加入 Mac Keychain agent。Git 作者沿用宿主机配置，仅写入知识库本地 `.git/config`。已验证的主机公钥生成在被 Git 忽略的 `.local/github_known_hosts`，可用 FAMILYFUND_GITHUB_KNOWN_HOSTS 指定其他本地文件。此方案针对 Mac Docker Desktop；重启或 agent 锁定后若认证失败，先在宿主机解锁现有身份，再运行设置脚本，不需要另建密钥。
 
+### SSH恢复与文件挂载（2026-12-31修复）
+
+发布失败时已实测出现agent没有身份，以及容器内可信主机文件缺失的情况。先运行宿主机设置脚本重新加载已获授权的现有身份并核验主机公钥；如果可信文件的旧挂载已经失效，用 docker compose up -d --force-recreate familyfund 重新建立挂载，再核验容器认证。仅重启已有容器不重新建立文件挂载。
+
+设置脚本此前用os.replace刷新已有可信主机文件，会更换inode；Docker Desktop的单文件bind mount可能继续引用旧文件或无法读取。现在首次创建仍用临时文件原子替换，刷新已有文件时保留inode、权限与所有者，拒绝软链接。刷新必须先通过宿主机SSH认证并取得已经验证的主机公钥；私钥仍只在宿主机，严格主机验证保持启用。并发认证可能短暂失败，可重试，不能关闭主机验证。
+
+4项相关配置测试通过。回归测试用已打开的文件描述符模拟旧挂载，验证刷新后读到新内容且inode、权限与所有者不变；另覆盖首次创建、临时文件清理及软链接拒绝。原发布范围、账户数据与失败重试规则不变。
+
+恢复后从容器按现有发布流程成功推送两只基金2027-01-01快照，知识库提交d5f9b46，待发布文件0；发布前后原始portfolio／transaction／SAP计划CSV摘要一致。没有修改原始账户流水或推送其他目录。
+
 ## 验证
 
 仅运行本次相关测试：`test_github_publish.py`、`test_github_publish_sidebar.py`、`test_github_publish_environment.py`、`test_obsidian_sync.py`、`test_weekly_report.py`。使用临时 bare origin 验证实际 Git 提交／推送及重试，用 Streamlit AppTest 验证按钮读取新保存内容和错误反馈；回归覆盖同日修改、日期不同、人工区、Cash 盈亏排除、暂存保护、分叉、来源并发修改及发布锁。部署后核验容器认证、健康检查和真实账本发布回执。

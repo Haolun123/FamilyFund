@@ -10,6 +10,7 @@
 
 | 功能 | 实现位置 |
 |------|---------|
+| 恢复Dashboard GitHub发布认证：重新加载宿主机现有SSH身份并重建失效的可信主机文件挂载；设置脚本刷新已有文件保留inode，避免重复运行破坏单文件挂载 | scripts/setup_github_publish.py；文件描述符／inode、首次创建和软链接拒绝回归测试，见DESIGN_GITHUB_PUBLISH.md |
 | 儿子基金取消未来快照日期限制及日期选择器上限，支持节假日前提前按周五做账；保留日期顺序、流水归属和真实报价日期 | src/son_bookkeeping.py、dashboard/app.py；跨年及提前保存回归测试，见DESIGN_SON_BOOKKEEPING.md |
 | Web与Obsidian主基金／儿子基金增加权益、固收、黄金的大类净值和TWR、含现金占比及累计盈亏；现金只展示余额，清仓再建仓保持历史净值 | src/asset_group_performance.py、nav_engine内部可选参数及共用页面；108项相关测试，见DESIGN_ASSET_GROUP_PERFORMANCE.md |
 | Obsidian主基金／儿子基金看板增加每个标的的记录净值／价格、代码、原始币种和快照日期；按用户约定统一使用各自最新保存日期，去掉未记录／待确认提示 | src/obsidian_sync.py、src/github_publish.py与Weekly Update同步；51项相关测试，见USER_MANUAL.md |
