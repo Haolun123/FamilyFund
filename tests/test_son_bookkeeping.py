@@ -139,14 +139,38 @@ def test_invalid_buy_preserves_original_draft(changes):
     pd.testing.assert_frame_equal(original,before)
 
 
-def test_future_date_and_duplicate_snapshot_rejected():
+@pytest.mark.parametrize('today,day', [
+    (date(2026,11,4),'2026-11-06'),
+    (date(2026,12,31),'2027-01-01'),
+    (date(2026,12,31),'2027-01-08'),
+])
+def test_future_snapshot_date_can_be_prepared(today,day):
     existing=template();existing.insert(0,'Date','2026-10-30')
-    with pytest.raises(ValueError,match='未来'):
-        sb.prepare_snapshot(template(),'2026-11-06',existing,[],today=date(2026,11,4))
+    saved,trades=sb.prepare_snapshot(template(),day,existing,[],today=today)
+    assert saved.Date.eq(day).all() and trades.empty
+    pd.testing.assert_frame_equal(saved.drop(columns='Date'),sb.normalize_cash(template()))
+
+
+def test_duplicate_snapshot_and_trade_after_snapshot_rejected():
+    existing=template();existing.insert(0,'Date','2026-10-30')
     with pytest.raises(ValueError,match='重复'):
         sb.prepare_snapshot(template(),'2026-10-30',existing,[],today=date(2026,11,4))
     with pytest.raises(ValueError,match='早于本期'):
         sb.prepare_snapshot(template(),'2026-11-01',existing,[dict(Trade_Date='2026-11-02')],today=date(2026,11,4))
+
+
+def test_new_year_snapshot_saves_early_with_actual_trade_date(tmp_path,monkeypatch):
+    monkeypatch.setattr(sb,'today_beijing',lambda:date(2026,12,31))
+    existing=template();existing.insert(0,'Date','2026-12-25')
+    existing.to_csv(tmp_path/'portfolio.csv',index=False)
+    draft,tx=sb.apply_buys(template(),[buy(trade_date='2026-12-31')],'2027-01-01')
+    sb.save_update(tmp_path,draft,'2027-01-01',tx,sb.frame_signature(existing))
+    portfolio=pd.read_csv(tmp_path/'portfolio.csv',dtype={'Code':str})
+    trades=pd.read_csv(tmp_path/'transaction.csv',dtype={'Code':str})
+    assert portfolio.Date.unique().tolist()==['2026-12-25','2027-01-01']
+    assert trades.iloc[0].Date=='2027-01-01' and trades.iloc[0].Trade_Date=='2026-12-31'
+    cash=portfolio[(portfolio.Date=='2027-01-01') & (portfolio.Code=='CASH')].iloc[0]
+    assert cash.Shares==cash.Total_Value==18466
 
 
 def test_save_appends_snapshot_and_transactions_with_separate_trade_date(tmp_path):

@@ -1,6 +1,6 @@
 # FamilyFund 功能改进清单
 
-> **最后更新**：2026-12-29
+> **最后更新**：2026-12-31
 >
 > 本文件只做状态跟踪和优先级排序。详细设计见各 `DESIGN_XXX.md` 文件。
 
@@ -10,6 +10,7 @@
 
 | 功能 | 实现位置 |
 |------|---------|
+| 儿子基金取消未来快照日期限制及日期选择器上限，支持节假日前提前按周五做账；保留日期顺序、流水归属和真实报价日期 | src/son_bookkeeping.py、dashboard/app.py；跨年及提前保存回归测试，见DESIGN_SON_BOOKKEEPING.md |
 | Web与Obsidian主基金／儿子基金增加权益、固收、黄金的大类净值和TWR、含现金占比及累计盈亏；现金只展示余额，清仓再建仓保持历史净值 | src/asset_group_performance.py、nav_engine内部可选参数及共用页面；108项相关测试，见DESIGN_ASSET_GROUP_PERFORMANCE.md |
 | Obsidian主基金／儿子基金看板增加每个标的的记录净值／价格、代码、原始币种和快照日期；按用户约定统一使用各自最新保存日期，去掉未记录／待确认提示 | src/obsidian_sync.py、src/github_publish.py与Weekly Update同步；51项相关测试，见USER_MANUAL.md |
 | 修复GitHub发布快照最大回撤被放大100倍：引擎百分数先转小数比例，再交给既有Markdown导出器；保留净值算法和CSV | src/github_publish.py；40项相关测试，12-25快照已纠正为-3.99并推送，见DESIGN_GITHUB_PUBLISH.md百分数口径 |
@@ -28,7 +29,7 @@
 | 场内美股ETF三只优先用交易所价格；主基金和儿子基金保留真实报价日期，手填日期明确确认 | src/price_fetcher.py、src/son_bookkeeping.py及对应页面；不伪造周五净值 |
 | 儿子基金周更新：默认当周周五、保留手选日期；复用主基金定投文本解析，文本/短信任选，统一生成买入流水并保存 | src/dca_text_parser.py + src/son_bookkeeping.py + dashboard/app.py；见DESIGN_SON_BOOKKEEPING.md |
 | Portfolio基金总览展示净现金，与总资产统一使用最新快照，日期筛选仅影响折线图 | dashboard/app.py |
-| Son Fund记账修复：短信/手工/入金写入真实流水、Cash份额同步余额、禁止未来/重复快照日期、保存前现金核对与失败回滚 | src/son_bookkeeping.py + dashboard/app.py Son Tab；见DESIGN_SON_BOOKKEEPING.md |
+| Son Fund记账修复：短信/手工/入金写入真实流水、Cash份额同步余额、禁止重复／倒序快照日期、保存前现金核对与失败回滚；未来日期限制已于2026-12-31取消 | src/son_bookkeeping.py + dashboard/app.py Son Tab；见DESIGN_SON_BOOKKEEPING.md |
 | 年化收益率（TWR）/ 最大回撤 / XIRR / 夏普 / 卡尔马 | `src/nav_engine.py` |
 | 数据原子写入 + 自动备份（保留30份） | `nav_engine._atomic_write_csv` |
 | 基准对比（CSI300/S&P500/CPI/M2） | `src/benchmark.py` |

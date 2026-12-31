@@ -41,28 +41,44 @@ csv_path={str(tmp_path/'main_portfolio.csv')!r}
     at=AppTest.from_string(prelude+ast.unparse(groups)+'\n'+source,default_timeout=20).run()
     assert not at.exception
     if select_date:
-        widget(at.date_input,'本次快照日期（请选实际估值日期）').set_value(date(2026,10,30)).run()
+        widget(at.date_input,'本次快照日期').set_value(date(2026,10,30)).run()
     return at
 
 
 def test_weekend_defaults_to_friday_and_manual_override_survives_rerun(tmp_path,monkeypatch):
     at=app(tmp_path,monkeypatch,today=date(2026,11,14),select_date=False)
-    day=widget(at.date_input,'本次快照日期（请选实际估值日期）')
+    day=widget(at.date_input,'本次快照日期')
     assert day.value==date(2026,11,13)
     day.set_value(date(2026,11,6)).run()
     at.run()
-    assert widget(at.date_input,'本次快照日期（请选实际估值日期）').value==date(2026,11,6)
+    assert widget(at.date_input,'本次快照日期').value==date(2026,11,6)
     widget(at.button,'重置子基金本期草稿').click().run()
     assert not at.exception
-    assert widget(at.date_input,'本次快照日期（请选实际估值日期）').value==date(2026,11,13)
+    assert widget(at.date_input,'本次快照日期').value==date(2026,11,13)
 
 
-def test_midweek_friday_anchor_cannot_save_future_snapshot(tmp_path,monkeypatch):
-    at=app(tmp_path,monkeypatch,today=date(2026,11,11),select_date=False)
-    assert widget(at.date_input,'本次快照日期（请选实际估值日期）').value==date(2026,11,13)
+@pytest.mark.parametrize('today,snapshot', [
+    (date(2026,11,11),date(2026,11,13)),
+    (date(2026,12,31),date(2027,1,1)),
+])
+def test_weekday_friday_snapshot_can_be_saved_in_advance(tmp_path,monkeypatch,today,snapshot):
+    at=app(tmp_path,monkeypatch,today=today,select_date=False)
+    assert widget(at.date_input,'本次快照日期').value==snapshot
     widget(at.checkbox,'确认子基金数据无误').check().run()
-    assert widget(at.button,'💾 保存子基金快照').disabled
-    widget(at.date_input,'本次快照日期（请选实际估值日期）').set_value(date(2026,11,11)).run()
+    assert not widget(at.button,'💾 保存子基金快照').disabled
+    widget(at.button,'💾 保存子基金快照').click().run()
+    assert not at.exception
+    saved=pd.read_csv(tmp_path/'portfolio.csv',dtype={'Code':str})
+    assert saved.Date.max()==snapshot.isoformat()
+    assert not (tmp_path/'transaction.csv').exists()
+
+
+def test_manual_future_snapshot_has_no_date_picker_limit(tmp_path,monkeypatch):
+    at=app(tmp_path,monkeypatch,today=date(2026,12,31),select_date=False)
+    widget(at.date_input,'本次快照日期').set_value(date(2027,1,8)).run()
+    at.run()
+    assert widget(at.date_input,'本次快照日期').value==date(2027,1,8)
+    widget(at.checkbox,'确认子基金数据无误').check().run()
     assert not widget(at.button,'💾 保存子基金快照').disabled
 
 

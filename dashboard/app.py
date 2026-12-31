@@ -7097,7 +7097,7 @@ if tab_son.open:
             st.session_state['son_update_template'] = normalize_cash(_son_template)
             st.session_state['son_base_signature'] = frame_signature(son_df if son_df is not None else pd.DataFrame())
 
-        # 默认当周周五；手动选择后保留，保存时仍禁止未来快照。
+        # 默认当周周五；允许节假日前提前做账，手动选择后保留。
         _son_last_snapshot = son_df['Date'].max() if son_df is not None and not son_df.empty else '（无快照）'
         st.caption(f"上次快照：{_son_last_snapshot}")
         _today = today_beijing()
@@ -7106,9 +7106,9 @@ if tab_son.open:
             st.session_state['son_new_date'] = _son_friday
         def _son_date_changed():
             st.session_state['son_date_manual'] = True
-        _son_new_date = st.date_input("本次快照日期（请选实际估值日期）",
-            max_value=max(_today, _son_friday), key="son_new_date", on_change=_son_date_changed,
-            help="默认当周周五，周末归刚结束的一周。可手动改选；未来日期不能保存。")
+        _son_new_date = st.date_input("本次快照日期",
+            key="son_new_date", on_change=_son_date_changed,
+            help="默认当周周五，周末归刚结束的一周。可手动改选，也可在节假日前提前做账。")
         _son_new_date_str = str(_son_new_date)
 
         # 文本和短信各自解析、各自应用，任一种有效即可进入保存流程。

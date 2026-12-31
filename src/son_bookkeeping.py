@@ -146,8 +146,8 @@ def apply_deposit(template, amount, snapshot_date, trade_date=None):
 
 
 def prepare_snapshot(template, day, existing, transactions, today=None):
-    day=date.fromisoformat(str(day)); today=today or today_beijing()
-    if day>today: raise ValueError('快照日期不能在未来，请选择实际估值日期')
+    """Allow advance bookkeeping; keep snapshot and transaction ordering checks."""
+    day=date.fromisoformat(str(day))
     if not existing.empty and str(day)<=str(existing.Date.max()):
         raise ValueError('快照日期须晚于已有快照，不能重复或倒序追加')
     saved=normalize_cash(template)
