@@ -21,7 +21,7 @@
 | 研报来源跨Harness归档约定：PDF留iCloud FamilyFund，Obsidian/GitHub/GCP同步主稿与可追溯底稿，兼容现有目录名 | CLAUDE.md、AGENTS.md；见DESIGN_RESEARCH_LIBRARY.md归档规则；全局与vault入口同步 |
 | 每日市场推送加入红利低波及持仓个股估值、现行条件和研报价格情景；私有知识库Git副本、日期/SHA、回退与UTF-8分页 | push_manifest.py、daily_positions.py、daily_push.py；见DESIGN_DAILY_HOLDINGS_PUSH.md |
 | 按用户要求停用GCP的FlightRMS服务、自启及航空周／月报；保留市场温度计工作日08:30任务及所有航空历史数据 | 见DESIGN_CLOUD_WORKLOAD_MIGRATION.md第十四节；实机确认inactive／disabled、航空进程0、市场任务原文未变，原配置已备份 |
-| 手工家庭年度财务复盘skill：全年收支、SAP、家族本金与共享损益、净资产衔接及下一年预算；不新增UI或自动任务 | [docs/skills/annual-financial-review/SKILL.md](skills/annual-financial-review/SKILL.md)；正式2026年报待年末Q4及全年鲨鱼流水 |
+| 手工家庭年度财务复盘skill：全年收支、SAP、家族本金与共享损益、净资产衔接及下一年预算；不新增UI或自动任务 | [docs/skills/annual-financial-review/SKILL.md](skills/annual-financial-review/SKILL.md)；2026Q4与年度预结账已完成，报告／流水底稿保留私人iCloud；固化提前记账、公积金、分期及分红去重口径 |
 | Dashboard只加载当前Tab，修复Son Fund被隐藏页面行情查询阻塞；切换保留文本、确认框、表格和草稿 | dashboard/app.py＋src/dashboard_navigation.py；43项相关测试，容器真实账户约1秒显示且CSV未变 |
 | GCP每日cron兼容POSIX shell：独立启动脚本载入环境、导出变量及记录启动错误，修复dash不支持source导致的漏推送 | scripts/run_daily_push.sh；tests/test_daily_push_launcher.py，3项回归在本机与GCP通过；保留航空两项cron |
 | AWS后台迁移至GCP：独立Python环境、FlightRMS服务与三项cron、历史校验、gcp alias及ff-pull切换；弃用腾讯计算节点 | 见DESIGN_CLOUD_WORKLOAD_MIGRATION.md；保留源备份与单写方，相关测试及隔离报表验证通过 |
